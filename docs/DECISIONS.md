@@ -900,8 +900,12 @@ point (D-047) where the ball passes at chest height behind his marker.
 - Measured (headless, 240 corners each, everyone nudged +-0.5 m at the kick - `tools/playtest/corner_duel.c`): A held
   from the flag (how it is played) + D in flight: attackers head it first 37-47% (any press time 20-60 ticks after the
   kick; 51% at 80), goals 11-15%; no button: 0 headers (8% first touches, deflections). If he waits for the walk-up
-  first the defenders are set: 19-23% (skip + wait: 10-20%). AI vs AI (2 x 80 matches): goals/min 0.42 / 0.40 vs
-  0.45 / 0.45; lob completion 67% / 62% vs 68% / 69% (corners are ~30% of the lobs and defenders now win more of them).
+  first the defenders are set: 19-23% (skip + wait: 10-20%). No button, no defenders: the runner controls 120/120
+  (HEAD 60/120). AI vs AI (3 x 80 matches): goals 170 / 158 / 184 vs 178 / 178 / 185; lob completion 67 / 62 / 68% vs
+  68 / 69 / 70%. A/B: all of the lob drop is `corner_ball` (with T_AIR_DEF_READ_CORNER = 36: 67 / 69 / 70%) - AI
+  corners are lobs and their defenders now win more of them; T_HEADER_START_T 72 vs 66 changes nothing measurable.
+  Tried and reverted: an AI corner target rule that avoids the keeper's area (< 7 m): corner goals 27% -> 5%, but
+  overall goals -17% and lob completion 60-63%.
 - **Not fixed - AI-taken corners**: the AI picks the man nearest goal (brain.c corner target), often ~3 m out at the
   near post, and the keeper never claims a cross: in AI vs AI 62% of corners reach an attacker first and 27% end in a
   goal (HEAD: 66% / 31%). Needs keeper claims and/or a corner target rule - owner's call.

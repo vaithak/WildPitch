@@ -15,7 +15,8 @@ static SimState s;
 static double d(fx v){return v/65536.0;}
 static void step(WpSeatInput in){WpInput a;memset(&a,0,sizeof a);a.seat[0]=in;sim_step(&s,&a);}
 static fx JIT=FX(1.0);
-static double mark_d=0;   /* WP_JITTER=cm: players nudged +-JIT/2 at the kick (default 100 cm: +-0.5 m) */
+static double mark_d=0;
+static int kinds[WP_LT_N];   /* WP_JITTER=cm: players nudged +-JIT/2 at the kick (default 100 cm: +-0.5 m) */
 int main(int argc,char**argv){
   if(getenv("WP_JITTER")) JIT=(fx)(atoi(getenv("WP_JITTER"))*655);
   int mode=atoi(argv[1]), skip=atoi(argv[2]), H0=atoi(argv[3]), H1=atoi(argv[4]), tr=argc>5;
@@ -47,7 +48,7 @@ int main(int argc,char**argv){
     int first=-1,sc0=s.score[0],hk=0; fv2 fp={0,0}; double fz=0;
     for(int k=0;k<240;k++){ WpSeatInput q={0,0,0}; if((mode==1&&k>=18&&k<22)||(mode==2&&k>=70&&k<74)||(mode==3&&k>=PR&&k<PR+4)) q.buttons=WP_BTN_SHOOT; step(q);
       if(tr && k%10==0 && first<0){ AirChoice ac; int ok=to>=0?aerial_choose(&s,to,&ac):0; printf("   ac ok %d act %d head %d to (%.1f,%.1f) t %d z %.1f sp %.1f | ",ok,ok?ac.act:0,ok?ac.head:0,ok?d(ac.to.x):0,ok?d(ac.to.y):0,ok?ac.t:0,ok?d(ac.z):0,ok?d(ac.speed):0);} if(tr && k%10==0 && first<0) printf("   k%3d ball (%.1f,%.1f,%.1f) rcv (%.1f,%.1f) seat %d\n",k,d(s.ball.pos.x),d(s.ball.pos.y),d(s.ball.z),to>=0?d(s.players[to].pos.x):0,to>=0?d(s.players[to].pos.y):0,s.seat_player[0]);
-      if(first<0 && s.ball.last_touch>=0 && s.ball.last_touch!=me){first=s.ball.last_touch; fp=s.players[first].pos; fz=d(s.ball.z); if(s.players[first].team==0 && s.players[first].last_touch_kind==WP_LT_HEADER){ heads++; hk=1; if(tr) printf("   header k%d at (%.1f,%.1f,z%.2f) vel (%.1f,%.1f,%.1f)\n",k,d(s.ball.pos.x),d(s.ball.pos.y),d(s.ball.z),d(s.ball.vel.x),d(s.ball.vel.y),d(s.ball.vz));} }
+      if(first<0 && s.ball.last_touch>=0 && s.ball.last_touch!=me){first=s.ball.last_touch; fp=s.players[first].pos; fz=d(s.ball.z); if(s.players[first].team==0) kinds[s.players[first].last_touch_kind]++; if(s.players[first].team==0 && s.players[first].last_touch_kind==WP_LT_HEADER){ heads++; hk=1; if(tr) printf("   header k%d at (%.1f,%.1f,z%.2f) vel (%.1f,%.1f,%.1f)\n",k,d(s.ball.pos.x),d(s.ball.pos.y),d(s.ball.z),d(s.ball.vel.x),d(s.ball.vel.y),d(s.ball.vz));} }
       if(hk==1 && s.ball.last_touch!=first){ hk=2; if(s.players[s.ball.last_touch].role==WP_ROLE_KEEPER) saved++; }
       if(hk==1 && fx_abs(s.ball.pos.x)>s.pitch.length/2){ hk=2; if(fx_abs(s.ball.pos.y)<s.pitch.goal_width/2 && s.ball.z<s.pitch.goal_height) ontgt++; } }
     if(tr) printf("hold %d to p%d first p%d at (%.1f,%.1f) z %.1f goal %d hk %d\n",hold,to,first,d(fp.x),d(fp.y),fz,s.score[0]>sc0,hk);
@@ -55,4 +56,5 @@ int main(int argc,char**argv){
     goals+=s.score[0]>sc0;
   }
   printf("holds %d-%d mode %d skip %d: corners %d attackers %d (headers %d) defenders %d nobody %d goals %d | to a box runner %d | headers: keeper touched %d, crossed the line on target %d | marker at the kick %.2f m\n",H0,H1,mode,skip,n,att,heads,deff,none,goals,runner,saved,ontgt,mark_d/n);
+  printf("  attackers' first touches by kind (WP_LT_*):"); for(int k=0;k<WP_LT_N;k++) printf(" %d",kinds[k]); printf("\n");
 }
