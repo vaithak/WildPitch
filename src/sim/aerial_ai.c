@@ -75,6 +75,7 @@ static fx err_feature(const SimState *s, const WpPlayer *p, const WpBall *bt, fv
         fx over = fx_div(fx_max(rs - T_HEADER_CLEAN_V, 0), T_HEADER_CLEAN_V);
         sig = fx_mul(FX_INT(DEG_TO_ANG(T_HEADER_ERR_DEG)), fx_mul(FX_ONE + fx_div(FX_INT(phi), FX_INT(DEG_TO_ANG(90))), FX_ONE + over));
         if (phi > DEG_TO_ANG(90)) sig *= 3;
+        sig += fx_mul(FX_INT(DEG_TO_ANG(T_HEADER_PRESS_DEG)), contact_pressure(s, p->team, at));   /* (as header.c, D-058) */
     } else {
         fx vc = T_AIR_VOLLEY_CLEAN, over = fx_div(fx_max(rs - vc, 0), vc);   /* (as contact_strike) */
         sig = fx_mul(FX_INT(DEG_TO_ANG(T_VOLLEY_ERR_DEG) * (bt->z > T_CB_LOW ? 3 : 2)), FX_ONE + over);
@@ -119,7 +120,7 @@ int aerial_choose(const SimState *s, int i, AirChoice *out) {
      * knows where it is going. */
     if (lt >= 0 && !ours) {
         int soon = ta >= 0 && (tc < 0 || ta < tc) ? ta : tc;
-        if (soon > T_AIR_DEF_READ) return 0;
+        if (soon > (s->corner_ball ? T_AIR_DEF_READ_CORNER : T_AIR_DEF_READ)) return 0;
     }
     /* the opponents' earliest contact (any playable height); only as far as it can still matter */
     int t_opp = -1, horizon = (ta > tc ? ta : tc) + T_AIR_CONTEST_SLACK;

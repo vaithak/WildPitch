@@ -1,6 +1,7 @@
 /* A human's corner (D-053, owner: "the nearby player is too near and I am never able to send a long kick for header
  * in the D-area"): runners attack the box, the short option keeps ~10 m off, a skipped walk-up places everyone, and
- * the dead-ball lob meter is slow enough to pick a man in the box. */
+ * the dead-ball lob meter is slow enough to pick a man in the box. D-058: with SHOOT pressed while the ball is in the
+ * air his runner attacks it and wins a fair share of the header duels (the old timing: none). */
 #include <stdio.h>
 #include <string.h>
 #include "test_util.h"
@@ -105,6 +106,50 @@ int main(void) {
         CHECK(in_box == 3);
         CHECK(mono);
         CHECK(dead == 0);                                 /* never popped straight up */
+    }
+    /* 5. D-058: the corner to a runner in the box with SHOOT pressed while it is in the air (early or late): the
+     *    attackers head it first in a fair share of corners, without the button never (he controls / cushions it,
+     *    D-047); goals stay realistic. Everyone but the taker is nudged up to +-0.5 m at the kick (the setups would
+     *    otherwise repeat). Measured (tools/playtest/corner_duel.c, 240 corners): 35-39% headed, ~10% goals. */
+    {
+        int n = 0, heads[3] = {0, 0, 0}, goals[3] = {0, 0, 0};
+        for (int mode = 0; mode < 3; mode++)                 /* 0: no button, 1: SHOOT 20 ticks after the kick, 2: 60 */
+            for (int k = 0; k < 16; k++)
+                for (int hold = 30; hold <= 54; hold += 12) {
+                    corner((uint32_t)(k + 1), k & 1);
+                    fv2 u = fv2_norm(fv2_sub(fv2_make(s.pitch.length / 2 - FX(9.0), 0), s.restart_spot));
+                    WpSeatInput in = {(int8_t)(u.x * 127 / 65536), (int8_t)(u.y * 127 / 65536), WP_BTN_LOB};
+                    for (int t = 0; t < hold; t++) step(in);
+                    int me = s.seat_player[0];
+                    in.buttons = 0;
+                    step(in);
+                    WpRng hr; wp_rng_seed(&hr, (uint64_t)(1000 + k * 16 + hold), 7);
+                    for (int i = 0; i < 2 * s.n_per_side; i++) {
+                        if (i == me) continue;
+                        fx dx = (fx)wp_rng_range(&hr, (uint32_t)FX(1.0)) - FX(0.5);
+                        fx dy = (fx)wp_rng_range(&hr, (uint32_t)FX(1.0)) - FX(0.5);
+                        s.players[i].pos = fv2_add(s.players[i].pos, fv2_make(dx, dy));
+                    }
+                    int first = -1, sc0 = s.score[0], press = mode == 1 ? 20 : 60;
+                    for (int t = 0; t < 240; t++) {
+                        WpSeatInput q = NOIN;
+                        if (mode && t >= press && t < press + 4) q.buttons = WP_BTN_SHOOT;
+                        step(q);
+                        if (first < 0 && s.ball.last_touch >= 0 && s.ball.last_touch != me) {
+                            first = s.ball.last_touch;
+                            heads[mode] += s.players[first].team == 0 && s.players[first].last_touch_kind == WP_LT_HEADER;
+                        }
+                    }
+                    goals[mode] += s.score[0] > sc0;
+                    if (mode == 0) n++;
+                }
+        printf("corner to the box, %d each: attackers' headers first - no button %d, SHOOT early %d, late %d; goals %d / %d / %d\n",
+               n, heads[0], heads[1], heads[2], goals[0], goals[1], goals[2]);
+        CHECK(heads[0] == 0);
+        for (int m = 1; m < 3; m++) {
+            CHECKF(heads[m] * 100 >= n * 25 && heads[m] * 100 <= n * 60, "mode %d: attackers headed %d/%d", m, heads[m], n);
+            CHECKF(goals[m] * 100 <= n * 20, "mode %d: goals %d/%d", m, goals[m], n);
+        }
     }
     return TEST_DONE();
 }

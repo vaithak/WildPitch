@@ -161,6 +161,7 @@ void contact_update(SimState *s) {
     const WpBall *b = &s->ball;
     int np = 2 * s->n_per_side;
     int air = s->phase == WP_PHASE_PLAY && b->owner < 0 && !b->held && (b->z > 0 || b->vz > 0);
+    if (s->corner_ball && (!air || b->last_touch != s->corner_ball - 1)) s->corner_ball = 0;   /* (D-058) touched / down */
     if (air) ring_update(s);
     for (int i = 0; i < np; i++) {
         WpPlayer *p = &s->players[i];

@@ -1,4 +1,4 @@
-/* corner_trace.c - corner header duels (D-053). Build: gcc -std=c17 -O2 -fwrapv -Isrc -Itests tools/playtest/corner_trace.c build/libwp_sim.a -o /tmp/corner_trace */
+/* corner_trace.c - corner header duels (D-053, D-058). args: hold mode (0 none, 1 SHOOT at 18-22 ticks, 2 at 70-74). Build: gcc -std=c17 -O2 -fwrapv -Isrc -Itests tools/playtest/corner_trace.c build/libwp_sim.a -o /tmp/corner_trace */
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -20,7 +20,7 @@ int main(int argc,char**argv){
   for(int t=0;t<8;t++) step(in);
   int r=s.players[me].kick.to-1;
   printf("to p%d meet (%.1f,%.1f) t_meet? plan %d\n",r,d(s.pass_meet.x),d(s.pass_meet.y),s.pass_plan);
-  for(int k=0;k<200;k++){ WpSeatInput q={0,0,0}; if(mode==1&&k>=18&&k<22) q.buttons=WP_BTN_SHOOT; 
+  for(int k=0;k<200;k++){ WpSeatInput q={0,0,0}; if((mode==1&&k>=18&&k<22)||(mode==2&&k>=70&&k<74)) q.buttons=WP_BTN_SHOOT; 
     int lt=s.ball.last_touch; step(q);
     if(k%6==0||s.ball.last_touch!=lt){
       int seat=s.seat_player[0];

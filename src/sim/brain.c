@@ -637,7 +637,7 @@ void brain_input(SimState *s, int i, WpSeatInput *out) {
             int go = !theirs ? dist(b->pos, p->pos) < T_AIR_HEAD_NEAR
                    : ac.t <= T_AIR_HEAD_GO && (dist(ac.to, p->pos) <= T_AIR_HEAD_AT || ac.t <= T_AIR_HEAD_LAST);
             if (ac.head && (by || (go && header_wanted_at(s, i, &jump, T_INTENT_HEAD_Z)))) {
-                if (!by && ac.z > T_HEAD_Z + FX(0.20)) jump = 1;   /* (from the prediction, not the drag-free guess) */
+                if (!by && ac.z > T_HEAD_Z + T_HEADER_JUMP_DZ) jump = 1;   /* (from the prediction, not the drag-free guess) */
                 header_start(s, i, ac.intent == WP_KICK_SHOT + 1 ? 1 : ac.intent == WP_KICK_LOB + 1 ? 2 : 0, jump);
                 p->ai_act = AI_HEAD;
                 p->ai_goal = ac.aim;                      /* header_contact aims the AI at ai_goal */

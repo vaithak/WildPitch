@@ -174,7 +174,14 @@ static void recv_update(SimState *s, int me, const WpSeatInput *si) {
     fv2 goal; fx speed;
     fv2 pat;
     int pleft = (int16_t)(uint16_t)(p->plan.tick - (uint16_t)s->tick);
-    if (!opinion && contact_plan_at(p, &pat) && pleft > 0) {   /* an aerial ball: to the planned contact (D-047) */
+    int sg = team_dir(s, p->team);
+    int to_head = s->pass_from >= 0 && s->players[s->pass_from].kick.kind == WP_KICK_LOB &&   /* a lob to his head (lob.c) */
+                  fv2_len(fv2_sub(s->pass_meet, fv2_make(sg * (s->pitch.length / 2), 0))) < T_AI_CROSS_ZONE;
+    if (!opinion && to_head && contact_plan_at(p, &pat) && pleft > T_AIR_SETTLE_T && s->pass_plan != WP_PLAN_CLOSEST && left > 3) {
+        goal = s->pass_meet;                          /* D-058: where it was played to (his head, in the box) until ~0.5 s */
+        speed = fx_min(fx_div(fv2_len(fv2_sub(goal, p->pos)), FX_INT(left) / WP_TICK_HZ), player_top_speed(s, (int)(p - s->players), 1));
+        s->recv_gone = 0;                             /* before his lower touch (as the AI, brain.c), so a late D still finds it */
+    } else if (!opinion && contact_plan_at(p, &pat) && pleft > 0) {   /* an aerial ball: to the planned contact (D-047) */
         goal = pat;
         speed = fx_min(fx_div(fv2_len(fv2_sub(goal, p->pos)), FX_INT(pleft) / WP_TICK_HZ), player_top_speed(s, (int)(p - s->players), 1));
         s->recv_gone = 0;
@@ -352,7 +359,12 @@ int seats_assist_receive(const SimState *s, int seat, WpSeatInput *io) {
     if (me < 0) return 0;
     const WpPlayer *p = &s->players[me];
     uint16_t buttons = io->buttons;
-    if (s->pass_target == me && s->pass_stick[0] != -128) {
+    fv2 to; fx speed;
+    int assisted = (s->pass_target == me && s->pass_stick[0] != -128) || (!io->move_x && !io->move_y);
+    if (s->intent[seat] != 0xFF && assisted && s->assist_level[seat] != WP_ASSIST_OFF && s->ball.owner < 0 &&
+        header_attack_point(s, me, &to, &speed)) {
+        team_steer_speed(s, p, to, speed, io);        /* a header buffered, contested: attack the ball (D-058) */
+    } else if (s->pass_target == me && s->pass_stick[0] != -128) {
         team_steer_speed(s, p, s->recv_goal, s->recv_speed, io);
     } else if (s->latch_ticks[seat] && s->ball.owner < 0) {
         Meet m = meet_choose(s, p, fv2_make(0, 0), 0);

@@ -230,3 +230,6 @@ Format:
   to chip in the D area or long pass to someone else"
 - **Action:** D-053 addendum (the skipping press now starts the meter; dead-ball meter picks the runner by distance;
   no pop-up along the goal line). Header duel at corners next.
+- **Action:** D-058 (header timing from the real flight; a buffered D/S/A makes the runner attack the ball; D with the
+  stick let go heads at goal; defenders read corners early). AI-taken corners still score too often (open, owner's
+  call: keeper claims crosses?).

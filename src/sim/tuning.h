@@ -262,6 +262,10 @@
 #define T_HEAD_FWD         FX(0.12)   /* ... and ahead of the body centre */
 #define T_HEAD_REACH_XY    FX(0.45)   /* head contact: ball within this horizontally ... */
 #define T_HEAD_REACH_Z     FX(0.32)   /* ... and vertically of the head */
+#define T_HEADER_RING_T    90         /* header timing reads the contact ring this far ahead (ticks; <= T_CONTACT_RING) */
+#define T_HEADER_START_T   66         /* a header attempt starts once the ball is this close (ticks; < T_HEADER_WAIT_MAX) */
+#define T_HEADER_JUMP_DZ   FX(0.05)   /* he jumps for a ball passing higher than his head centre + this (D-058; was 0.20 with
+                                         the drag-free guess, which saw a dropping ball ~0.3 m too high: everyone jumped) */
 #define T_HEADER_WAIT_MAX  70         /* ticks a header attempt waits for the ball */
 
 /* ---- aerial contact (D-047, contact.c): bands, stances, planner ---- */
@@ -331,6 +335,8 @@
 #define T_HEAD_V_JUMP      FX(3.5)
 #define T_HEADER_ERR_DEG   2          /* header aim error +- this x (1 + phi/90) x (1 + over); x3 between 90-135 deg */
 #define T_HEADER_CLEAN_V   FX(11.0)   /* ("over" = the incoming pace beyond this, as head-control's v_clean) */
+#define T_HEADER_PRESS_DEG 12         /* ... + this x the pressure at the ball (1 = an opponent within 1.5 m .. 0 beyond 4 m):
+                                         a contested header is a scramble, not a placed finish (D-058) */
 #define T_FLICK_DEG        135        /* turned this far from where it came: a flick-on (keeps ~0.88 of the pace, */
 #define T_FLICK_MAX_DEG    40         /*  bends it at most this much) */
 #define T_FLICK_K          FX(0.88)   /* (at most this share of the pace, at least MIN_K: a short flick dies a bit) */
@@ -388,6 +394,7 @@
 #define T_AIR_CONTEST_SLACK 4         /* AI aerial choice (D-051): an opponent's contact this many ticks after ours ... */
 #define T_AIR_CONTEST_SPAN 12         /* ... still contests it a little; this many before ours = fully contested */
 #define T_AIR_DEF_READ     36         /* their lofted ball: a defender commits to a contact only this many ticks before it */
+#define T_AIR_DEF_READ_CORNER 60      /* ... their corner: set and waiting for it, he reads it this early (D-058) */
 #define T_AIR_HEAD_GO      18         /* their ball: he runs to his attack point and starts the header this many ticks */
 #define T_AIR_HEAD_AT      FX(0.3)    /* before it, once he is this close to the point (or it is this few ticks away: */
 #define T_AIR_HEAD_LAST    8          /*  the header's take-off roots him) */

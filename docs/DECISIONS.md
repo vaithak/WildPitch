@@ -866,3 +866,47 @@ margin clamp made it D = 0 (the ball popped straight up), "down-left" points pas
   shortened along the aim to 0 (also fixes D-046's "carrier past the margin lobs outward" edge case).
 - Still open: the runner loses the header to his marker (headless 0/24 even with a button buffered) - next.
 Goldens updated on purpose (5v5 `bba2791af60cffe6`, 7v7 `38047897fbfdc089`). `tests/test_corner.c` #4.
+
+## D-058 — Header timing from the ring; a buffered header attacks the ball; corners read early (2026-11-18, owner)
+Owner (2026-11-18): "the corner is still bulshit ..." - after the D-053 addendum fixed the delivery, the runner still
+never won the header (headless: 0 of 24-240 corners, any button timing). Found: (1) header.c's `ball_approach` was
+drag-free and straight - a dropping lofted ball arrives later and lower than that guess, so a buffered header took off
+~0.5 s early (apex long gone, falling at 2.3 m/s when the ball came) and the take-off drift / leg assist aimed at a
+point metres off the real line; (2) a 45-tick cap forced the take-off anyway; (3) the seat's man walked to his control
+point (D-047) where the ball passes at chest height behind his marker.
+- **Timing from the contact ring** (`ball_approach`: the real integrator's future, drag included; the old guess only
+  when the ring isn't this ball's this tick). Take-off when the ball is k ticks from his head and k + 1 ticks of jump
+  lift the head to the ball's height there (capped at the apex, ~21 ticks): a high ball meets the apex, a lower one the
+  rising head. The take-off drift and the legs' step-under use the ring's point. The forced take-off waits
+  `T_HEADER_WAIT_MAX` (was 45). Until he leaves the ground he re-decides jump / stand for where the ball is now.
+  A header attempt starts within `T_HEADER_START_T` = 66 ticks (was a literal 72 > the 70-tick wait).
+- **Jump threshold** `T_HEADER_JUMP_DZ` 0.05 m over the head centre (was 0.20): the old guess saw a dropping ball
+  ~0.3 m too high, so in practice everyone jumped for 1.85-2.0 m balls; the real heights + 0.20 made those standing
+  headers (smaller head budget, D-048) and header passes fell short (test_intent 9/20).
+- **A seat's buffered header attacks the ball** (`header_attack_point`): with PASS / SHOOT / LOB buffered (assist on,
+  stick free or on the receive assist) and an opponent able to reach the ball before it comes to him, the legs go to
+  his earliest reachable head-height point (as aerial_ai.c's AI with their ball); once the header has started, the
+  same. Uncontested he lets it come (test_passing's free header at goal). No button: unchanged - control / cushion
+  (D-047).
+- **A lob to his head in the box** (`recv_update`): the receiver waits where it was played to (the head-height point)
+  until `T_AIR_SETTLE_T` before his lower planned touch, as the AI does (brain.c) - so a late D still finds him there.
+- **D with the stick let go heads at goal** (amends D-048's "else the aim at the press" for header shots): the press's
+  aim is kept only if it was within `T_AIM_WINDOW_DEG` of the goal; the pass ring's direction (where the corner came
+  from) sent every buffered header shot back across the box.
+- **Contested headers scatter**: `T_HEADER_PRESS_DEG` 12 deg x the pressure at the ball (1 = an opponent within
+  1.5 m) on every header's readable error; aerial_ai.c's G_ERR includes it.
+- **Defenders read a corner early**: `SimState.corner_ball` (taker + 1 while his corner flies untouched; hashed) ->
+  `T_AIR_DEF_READ_CORNER` 60 ticks instead of `T_AIR_DEF_READ` 36 (open play unchanged).
+- Measured (headless, 240 corners each, everyone nudged +-0.5 m at the kick - `tools/playtest/corner_duel.c`): A held
+  from the flag (how it is played) + D in flight: attackers head it first 37-47% (any press time 20-60 ticks after the
+  kick; 51% at 80), goals 11-15%; no button: 0 headers (8% first touches, deflections). If he waits for the walk-up
+  first the defenders are set: 19-23% (skip + wait: 10-20%). AI vs AI (2 x 80 matches): goals/min 0.42 / 0.40 vs
+  0.45 / 0.45; lob completion 67% / 62% vs 68% / 69% (corners are ~30% of the lobs and defenders now win more of them).
+- **Not fixed - AI-taken corners**: the AI picks the man nearest goal (brain.c corner target), often ~3 m out at the
+  near post, and the keeper never claims a cross: in AI vs AI 62% of corners reach an attacker first and 27% end in a
+  goal (HEAD: 66% / 31%). Needs keeper claims and/or a corner target rule - owner's call.
+- Tests: `test_header_timing` (new: 15 lobs 12-40 m, down through 2.05-2.45 m: headed within a few ticks of arrival,
+  rising or at the apex; the old timing 0/15), `test_corner` #5 (corner duel share), test_passing's header balls
+  launched on their real flight (`aim_real`: the drag-free launch arrived under the head band), `test_lob` #6 now 40
+  matches gated at 66% (the 20-match / 69% gate sat on the mean: HEAD itself measures 67% on 40 and 68-69% on 80).
+  Goldens updated on purpose (5v5 `1eba993567b6644e`, 7v7 `09a0ffa67b5f3086`).

@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 2026-11-17 by Claude session (CP0.6 part 1, audio)_
+_Last updated: 2026-11-18 by Claude session (D-058 corner header duels)_
 
 ## Current checkpoint
 **CP0.5a (aerial play, stages 0-5, D-046..D-052) + CP0.5b (chase assist D-049, switching D-050) + D-053 (a human's
@@ -51,6 +51,19 @@ checkpoint (5v5 `b23b8e7d1e2a481d`, 7v7 `980606f7054393f4`).
   settings.cfg was never touched). New test `test_half_length` (3/5/8 min AI-vs-AI to full time: halves end after
   regulation + stoppage, clock 45' / 90', added 1-4'). Fixed on the way: keys pressed in the same frame as Esc /
   a menu closing / Controls opening were eaten by the wrong screen.
+
+**D-058 (2026-11-18, corner header duels): done, awaiting the owner's playtest** with the rest. Goldens changed on
+purpose (5v5 `1eba993567b6644e`, 7v7 `09a0ffa67b5f3086`). Next: owner's verdict on corners; AI-taken corners still
+convert ~27% (keeper never claims crosses - see D-058, "Not fixed").
+
+### Playtest guide (D-058, corner headers)
+1. Win a corner. On the corner hold A to pick the runner (tap = short option, ~0.5 s near post, ~0.7 s penalty spot,
+   ~0.9 s far post), let go.
+2. Press D (shoot) while the ball is in the air to head at goal (early or late in the flight both work); S = header
+   pass, A = lofted header. Leave the stick alone and it goes at goal; hold a direction to aim.
+3. Expect to win roughly 4 in 10 of these duels and score now and then; without a button he controls / cushions it
+   and the markers win most. Taking the corner quickly (A at once) helps - after the full walk-up the defenders are set.
+4. Tell me: does the jump look on time? Too easy / too hard?
 
 ### Playtest guide (CP0.6 part 4, title + quick match)
 1. Launch: the dedication card, then the title (dedication line + heart at the bottom). Quick match -> the setup

@@ -227,7 +227,7 @@ uint64_t sim_hash(const SimState *s) {
     fnv_i(&f, s->pass_target); fnv_i(&f, s->pass_from); fnv_i(&f, s->pass_ticks);
     fnv_i(&f, s->pass_stick[0]); fnv_i(&f, s->pass_stick[1]);
     fnv_i(&f, s->pass_meet.x); fnv_i(&f, s->pass_meet.y); fnv_i(&f, s->pass_meet_tick); fnv_i(&f, s->pass_plan);
-    fnv_i(&f, s->recv_away); fnv_i(&f, s->recv_gone);
+    fnv_i(&f, s->recv_away); fnv_i(&f, s->recv_gone); fnv_i(&f, s->corner_ball);
     fnv_i(&f, s->recv_goal.x); fnv_i(&f, s->recv_goal.y); fnv_i(&f, s->recv_speed);
     for (int k = 0; k < WP_MAX_SEATS; k++) {             /* intent buffer (D-048) */
         fnv_i(&f, s->intent[k]); fnv_i(&f, s->intent_held[k]); fnv_i(&f, s->intent_gauge[k]);

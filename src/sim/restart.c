@@ -247,6 +247,8 @@ void restart_step(SimState *s) {
     int moved = s->restart_kind == WP_RS_KICKOFF && fv2_len(b->pos) > FX(1.0);   /* (tests/drills place the ball) */
     if (b->owner != s->restart_taker || s->phase != WP_PHASE_PLAY || ++s->restart_ticks > T_RESTART_MAX || moved) {
         if (s->restart_indirect && b->last_touch == s->restart_taker) s->indirect_live = (uint8_t)(s->restart_taker + 1);
+        if (s->restart_kind == WP_RS_CORNER && b->owner < 0 && b->last_touch == s->restart_taker)
+            s->corner_ball = (uint8_t)(s->restart_taker + 1);   /* defenders read a corner early (D-058) */
         s->restart_indirect = 0;
         s->restart_kind = 0;                              /* played (or abandoned) */
         s->restart_taker = -1;

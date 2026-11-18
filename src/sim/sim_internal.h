@@ -78,6 +78,7 @@ fx   header_contact_dist(const SimState *s, int i);   /* head-ball distance if h
 void header_contact(SimState *s, int i, const WpSeatInput *in);
 int  header_action_ends(const WpPlayer *p);
 void header_assist_move(const SimState *s, int i, WpSeatInput *io);
+int  header_attack_point(const SimState *s, int i, fv2 *to, fx *speed);   /* D-058: a seat's header: the earliest point */
 
 /* seats.c */
 void seats_update(SimState *s, const WpInput *in);

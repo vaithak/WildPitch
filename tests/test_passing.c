@@ -8,6 +8,23 @@
 #define MATE 3    /* team 0 midfielder */
 #define MATE2 2
 
+/* D-058: the real flight (drag) of a ball from `from` at height z0 that passes over `at` at height hz about T s later
+ * (the old drag-free launch arrived ~0.15 m low, under the head band) */
+static void aim_real(SimState *s, fv2 from, fx z0, fv2 at, fx T, fx hz) {
+    fv2 u = fv2_norm(fv2_sub(at, from));
+    fx D = fv2_len(fv2_sub(at, from)), vh = fx_div(D, T), vz = fx_div(hz - z0, T) + fx_mul(T_GRAVITY, T) / 2;
+    for (int it = 0; it < 40; it++) {
+        WpBall b = s->ball;
+        b.pos = from; b.z = z0; b.vel = fv2_scale(u, vh); b.vz = vz; b.owner = -1; b.spin = 0;
+        int k = 0;
+        while (k < 400 && fv2_dot(fv2_sub(b.pos, from), u) < D) { ball_predict_tick(&s->pitch, &b); k++; }
+        vh += fx_mul(vh, fx_div(FX_INT(k) / WP_TICK_HZ - T, T)) / 2;     /* too slow: faster, and vice versa */
+        vz += hz - b.z;
+    }
+    s->ball.pos = from; s->ball.z = z0; s->ball.owner = -1;
+    s->ball.vel = fv2_scale(u, vh); s->ball.vz = vz;
+}
+
 static fx dist_of(const SimState *s, int i) { return fv2_len(fv2_sub(s->ball.pos, s->players[i].pos)); }
 
 /* me at `at` with the ball, team-mates where given, everyone else parked off the pitch as statues */
@@ -150,9 +167,7 @@ int main(void) {
         /* ball from the right touchline area flying across to arrive at ME's head in ~0.6 s */
         fv2 from = fv2_make(FX(14.0), FX(10.0));
         fx T = FX(0.6), z0 = FX(1.0);
-        s.ball.pos = from; s.ball.z = z0; s.ball.owner = -1;
-        s.ball.vel = fv2_scale(fv2_sub(s.players[ME].pos, from), fx_div(FX_ONE, T));
-        s.ball.vz = fx_div(hz - z0, T) + fx_mul(T_GRAVITY, T) / 2;
+        aim_real(&s, from, z0, s.players[ME].pos, T, hz);
         uint16_t btn = kind == 1 ? WP_BTN_PASS : WP_BTN_SHOOT;
         run_seat(&s, (WpSeatInput){0, 0, btn}, 1);
         int acted = s.players[ME].action;
@@ -172,8 +187,8 @@ int main(void) {
     {
         setup_empty(&s, ME); s.seat_player[0] = ME;
         s.players[ME].pos = fv2_make(FX(10.0), 0);
-        s.ball.pos = fv2_make(FX(10.0) - FX(4.5), FX(1.9)); s.ball.z = FX(1.6); s.ball.owner = -1;
-        s.ball.vel = fv2_make(FX(15.0), 0); s.ball.vz = fx_mul(T_GRAVITY, FX(0.15));  /* passes 1.9 m wide in 0.3 s: unreachable */
+        /* passes 1.9 m wide in 0.3 s at ~1.7 m (the real flight, D-058): unreachable */
+        aim_real(&s, fv2_make(FX(10.0) - FX(4.5), FX(1.9)), FX(1.6), fv2_make(FX(10.0), FX(1.9)), FX(0.3), FX(1.7));
         run_seat(&s, (WpSeatInput){0, 0, WP_BTN_SHOOT}, 1);
         int started = s.players[ME].action == WP_ACT_STAND_HEADER || s.players[ME].action == WP_ACT_JUMP_HEADER;
         int passed_t = -1, free_t = -1; uint16_t ev = 0;

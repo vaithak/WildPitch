@@ -37,3 +37,8 @@ the ball), switches per minute by reason (inferred from the state, so it runs on
 
 CP0.5a stage 4: `duel.c [v]` (D-051) - scripted cross duels: AI crosser on the wing, receiver in the box, one marker on
 a 0.5 m grid around him (72 setups); who makes the first contact. Baseline (stage 3) 70/72 to the attackers.
+
+D-058: `corner_duel.c mode skip holdmin holdmax [t]` (a human's corner to a box runner; mode 0 no button, 1/2 SHOOT
+early/late, 3 = `WP_PRESS`; skip 2 = A held from the flag; `WP_SEEDS`, `WP_JITTER`), `corner_ai.c` (AI-taken corners,
+same setup), `corner_trace.c hold mode` (per tick), `corners_match.c [matches] [minutes] [seven]` (corners in AI vs AI
+matches: first touch, shots, goals within 5 s).
