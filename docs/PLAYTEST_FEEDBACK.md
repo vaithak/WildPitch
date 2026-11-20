@@ -233,3 +233,15 @@ Format:
 - **Action:** D-058 (header timing from the real flight; a buffered D/S/A makes the runner attack the ball; D with the
   stick let go heads at goal; defenders read corners early). AI-taken corners still score too often (open, owner's
   call: keeper claims crosses?).
+
+## 2026-11-20 — keepers coming out
+- **Feedback (verbatim):** "go ahead, lets work on keepers coming out now - during corners but also during other
+  moments like in a real match, for example 1-on-1 with a striker, it is tricky to decide how much and the beahvior
+  exactly, but this is the part that people can train their team for, someone training their keeper to be like Neur
+  who comes out a lottle, and someone else with a different style. So our current approach will lay the foundation for
+  customizability in future iterations."
+- **Owner answers (reports/Goalkeeper sweeping and claiming.md):** accept fewer goals (open-play goals within +-15%,
+  total floor ~0.37/min; corners realistic); keeper style chosen per team in quick-match setup (default Balanced,
+  shown on the keeper's card); no human rush button for now; realistic keeper fouls (a keeper who misses the ball and
+  takes the striker in his box gives a penalty; an attacker jumping into a keeper catching in the air is a foul).
+- **Action:** CP0.7 keeper styles (staged per the report).
