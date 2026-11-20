@@ -472,6 +472,19 @@
 #define T_GK_SWEEP_R       FX(7.0)    /* SWEEP: a loose ball this close to his goal centre (and slower than RUSH_V) */
 #define T_GK_STEER_K       FX(5.0)    /* he walks to his spot at min(sprint, this x the distance) m/s */
 #define T_GK_NO_MEET       FX(9.0)    /* "can't meet it" time (s) in the arrival race */
+/* keeper style parameters (style.c, CP0.7): each at style byte 0 / 50 (Balanced) / 100, piecewise linear between.
+ * Lengths are fractions of the pitch length (x 80 m = the 7v7 metres in the comments); times in seconds. The presets
+ * sit at ~15 (Line) and ~85 (Sweeper). Real anchors: reports/Goalkeeper sweeping and claiming.md. */
+#define T_GKS_DEPTH_K   {FX(0.05), FX(0.135), FX(0.24)}          /* resting depth slope on the ball's distance */
+#define T_GKS_DEPTH_MAX {FX(0.0375), FX(0.10), FX(0.175)}        /* ... capped at 3 / 8 / 14 m */
+#define T_GKS_CHIP_CAP  {FX(0.0357), FX(0.0625), FX(0.0982)}     /* opponent on the ball within 30 m: at most 2.9 / 5 / 7.9 m */
+#define T_GKS_SWEEP_M   {FX(0.60), FX(0.25), FX(0.0)}            /* SWEEP: margin (s) he needs over every attacker */
+#define T_GKS_SWEEP_R   {FX(0.15), FX(0.25), FX(0.425)}          /* ... meet point at most 12 / 20 / 34 m off his line */
+#define T_GKS_CLAIM_M   {FX(0.40), FX(0.15), FX(0.05)}           /* CLAIM: margin (s) he needs over every attacker */
+#define T_GKS_CLAIM_R   {FX(0.04375), FX(0.08125), FX(0.11875)}  /* ... contact within 3.5 / 6.5 / 9.5 m of goal centre */
+#define T_GKS_PUNCH_D   {FX(0.6), FX(1.6), FX(3.0)}              /* he catches only with no opponent this close (m) */
+#define T_GKS_SET_D     {FX(0.025), FX(0.0525), FX(0.0875)}      /* 1v1 set depth 2.0 / 4.2 / 7.0 m */
+#define T_GKS_RUSH_M    {FX(0.40), FX(0.15), FX(0.0)}            /* RUSH: margin (s) he needs on a loose touch */
 
 /* ---- kicks ---- */
 #define T_CHARGE_MAX_TICKS 36         /* full power after 0.6 s */

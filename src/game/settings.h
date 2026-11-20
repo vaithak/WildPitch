@@ -18,6 +18,7 @@ typedef struct {
     int half_min;       /* real minutes per half: 3 / 5 / 8 (the clock still shows 45' a half) */
     int format;         /* WP_FORMAT_7V7 / WP_FORMAT_5V5 */
     int kit[2];         /* kits.h index for RED (team 0, us) and BLUE (team 1) */
+    int gk_style[2];    /* WP_GK_* keeper style preset per team (CP0.7, D-059): Balanced by default */
 } WpSettings;
 
 enum { WP_FORMAT_7V7 = 0, WP_FORMAT_5V5 = 1 };
@@ -25,6 +26,7 @@ enum { WP_FORMAT_7V7 = 0, WP_FORMAT_5V5 = 1 };
 /* menu rows over WpSettings */
 typedef enum {
     WP_SET_FORMAT, WP_SET_DIFFICULTY, WP_SET_ASSIST, WP_SET_SWITCHING, WP_SET_HALF, WP_SET_KIT0, WP_SET_KIT1,
+    WP_SET_GK0, WP_SET_GK1,
     WP_SET_VOL_MASTER, WP_SET_VOL_FX, WP_SET_VOL_CROWD, WP_SET_FPS, WP_SET_COUNT
 } WpSetRow;
 
@@ -38,6 +40,8 @@ bool wp_settings_save(const WpSettings *s);
 void wp_settings_row_text(const WpSettings *s, WpSetRow row, char *buf, int cap);
 /* Left (dir -1) / Right or Enter (+1): change the row's value, keeping it valid */
 void wp_settings_row_change(WpSettings *s, WpSetRow row, int dir);
+
+const char *wp_gk_style_name(int preset);   /* "Line" / "Balanced" / "Sweeper" / "Commander" ("Custom" for -1) */
 
 int  wp_check_settings(void);   /* --check-settings: defaults, round trip, old file, row cycling (no window) */
 #endif

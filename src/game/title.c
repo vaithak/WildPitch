@@ -10,7 +10,7 @@
 enum { ACT_QUICK = -1, ACT_CONTROLS = -2, ACT_SETTINGS = -3, ACT_QUIT = -4, ACT_KICKOFF = -5, ACT_BACK = -6 };
 static const int MAIN_ROWS[] = {ACT_QUICK, ACT_CONTROLS, ACT_SETTINGS, ACT_QUIT};
 static const int SETUP_ROWS[] = {WP_SET_FORMAT, WP_SET_DIFFICULTY, WP_SET_ASSIST, WP_SET_SWITCHING, WP_SET_HALF,
-                                 WP_SET_KIT0, WP_SET_KIT1, ACT_KICKOFF, ACT_BACK};
+                                 WP_SET_KIT0, WP_SET_KIT1, WP_SET_GK0, WP_SET_GK1, ACT_KICKOFF, ACT_BACK};
 static const int SETTINGS_ROWS[] = {WP_SET_VOL_MASTER, WP_SET_VOL_FX, WP_SET_VOL_CROWD, WP_SET_FPS, ACT_BACK};
 #define NROWS(a) ((int)(sizeof a / sizeof a[0]))
 
@@ -100,7 +100,7 @@ void wp_title_draw(const WpTitle *t, SDL_Renderer *r, int w, int h) {
     int n;
     const int *rows = rows_of(t->screen, &n);
     /* the panel sits between the title and the footer whatever the row count */
-    float gap = n > 6 ? 1.35f : 1.55f, pw = 400.0f * sc, px = (W - pw) * 0.5f, ph = (float)n * lh * gap + lh * 1.2f;
+    float gap = n > 9 ? 1.2f : n > 6 ? 1.35f : 1.55f, pw = 400.0f * sc, px = (W - pw) * 0.5f, ph = (float)n * lh * gap + lh * 1.2f;
     float top = ty + 8.0f * big + lh * 2.4f, bottom = H - 28.0f * sc - lh * 2.6f;
     float py = fmaxf(top, fminf(H * 0.36f, bottom - ph));
     rect(r, px, py, pw, ph, (SDL_FColor){0.02f, 0.05f, 0.03f, 0.72f});

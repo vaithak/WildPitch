@@ -27,6 +27,7 @@
 #ifndef WP_GK_METRICS_H
 #define WP_GK_METRICS_H
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "sim/sim_internal.h"
 
@@ -221,6 +222,24 @@ static inline void gk_update(GkStats *a, GkTrack *t, const SimState *s) {
     if (stop && !(ev & WP_EV_GOAL)) for (int d = 0; d < 2; d++) if (t->ov_left[d] > 0) t->ov_left[d] = 1;
     t->prev_owner = b->owner; t->prev_last = lt; t->prev_held = b->held;
 }
+
+#ifdef WP_GK_PRESET_N
+/* WP_GK_STYLE=a[,b] (line / balanced / sweeper / commander; one name = both keepers) -> cfg->gk_style. Under
+ * WP_STATS_MIRRORED team 1 copies team 0's tendencies, so two different styles there measure team 0's twice (warned). */
+static inline int gk_style_id(const char *n) {
+    return !strncmp(n, "line", 4) ? WP_GK_LINE : !strncmp(n, "sweep", 5) ? WP_GK_SWEEPER
+         : !strncmp(n, "comm", 4) ? WP_GK_COMMANDER : WP_GK_BALANCED;
+}
+static inline void gk_style_env(WpMatchConfig *c) {
+    const char *e = getenv("WP_GK_STYLE");
+    if (!e) return;
+    const char *comma = strchr(e, ',');
+    c->gk_style[0] = (uint8_t)gk_style_id(e);
+    c->gk_style[1] = (uint8_t)(comma ? gk_style_id(comma + 1) : c->gk_style[0]);
+    if (c->stats_mode == WP_STATS_MIRRORED && c->gk_style[0] != c->gk_style[1])
+        fprintf(stderr, "gk_style_env: WP_STATS=1 (mirrored) copies team 0's style to team 1\n");
+}
+#endif
 
 static inline double gk_pct(long x, long y) { return y ? 100.0 * (double)x / (double)y : 0.0; }
 

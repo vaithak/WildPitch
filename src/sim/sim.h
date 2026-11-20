@@ -206,6 +206,15 @@ enum { WP_STAT_PACE = 0, WP_STAT_CONTROL, WP_STAT_PASSING, WP_STAT_SHOOTING, WP_
        WP_STAT_KEEPING, WP_STAT_N };
 enum { WP_STATS_NEUTRAL = 0, WP_STATS_MIRRORED = 1, WP_STATS_OWN = 2 };   /* MIRRORED: team 1 = team 0 slot by slot */
 
+/* Tendencies (CP0.7, D-059): HOW a player chooses, never what he can do (speed / reach / reactions stay in the stats).
+ * Bytes 0..100 with 50 = Balanced, stored as int8 offsets from 50 (a zeroed table = everyone Balanced, unhashed).
+ * The keeper's six (reports/Goalkeeper sweeping and claiming.md): resting depth, sweep willingness, sweep range, cross
+ * claiming, punch bias (catch only when no opponent is close), rush (1v1 set depth / willingness). */
+enum { WP_TEND_DEPTH = 0, WP_TEND_SWEEP, WP_TEND_RANGE, WP_TEND_CLAIM, WP_TEND_PUNCH, WP_TEND_RUSH, WP_TEND_N };
+/* keeper style presets (WpMatchConfig.gk_style): Balanced = 0 so a zeroed config is Balanced */
+enum { WP_GK_BALANCED = 0, WP_GK_LINE, WP_GK_SWEEPER, WP_GK_COMMANDER };
+#define WP_GK_PRESET_N 4
+
 typedef struct {
     uint32_t tick;
     WpRng    rng;
@@ -292,6 +301,7 @@ typedef struct {
     uint16_t sw_visited[WP_MAX_SEATS];   /* men (bit = team slot) this press cycle has visited */
     int8_t   sw_last_owner;              /* ball owner at the end of the last seats update (events) */
     uint8_t  stats[WP_MAX_PLAYERS][WP_STAT_N];
+    int8_t   tend[WP_MAX_PLAYERS][WP_TEND_N];   /* tendencies as offsets from 50 (CP0.7); hashed only when non-zero */
     WpPlayer players[WP_MAX_PLAYERS];
 } SimState;
 
@@ -305,6 +315,8 @@ typedef struct {
     uint8_t  assist_level;            /* WP_ASSIST_* for every seat (D-037) */
     uint8_t  rules;                   /* WP_RULE_* (game formats: fouls + offside; sim_default_config: none) */
     uint8_t  switch_mode;             /* WP_SWITCH_* for every seat (D-050; game formats EVENTS, default LEGACY) */
+    uint8_t  gk_style[2];             /* WP_GK_* preset per team's keeper (CP0.7; 0 = Balanced). WP_STATS_MIRRORED
+                                         copies team 0's tendencies to team 1 (fairness runs), like its stats */
 } WpMatchConfig;
 
 WpMatchConfig sim_default_config(void);   /* 5-a-side, 40 x 25 m (the regression-test format) */
@@ -319,6 +331,10 @@ void     sim_kickoff_setpiece(SimState *s);   /* opening kick-off as a set piece
 void     sim_step(SimState *s, const WpInput *in);
 uint64_t sim_hash(const SimState *s);
 /* the broadcast clock (D-036): mm:ss of the match (0..90'), seconds into stoppage time, minutes added (0 = not yet) */
+/* tendencies (style.c, CP0.7): player i's byte (0..100, 50 = Balanced); which preset his keeper bytes match (-1 none) */
+int      sim_tend(const SimState *s, int i, int which);
+int      sim_gk_preset_of(const SimState *s, int i);
+void     sim_gk_preset_bytes(int preset, uint8_t out[WP_TEND_N]);
 void     sim_clock_display(const SimState *s, int *minutes, int *seconds, int *added_min, int *extra);   /* field-wise FNV-1a; independent of struct padding */
 
 #endif

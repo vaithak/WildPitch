@@ -26,6 +26,10 @@ PLAYTEST_FEEDBACK 2026-11-20): in progress.** Stages per the report (0 refactor 
 | Human corner guard (`corner_duel 1|2 2 20 60`, WP_SEEDS=40) | early D: attackers first 45%, goals 12.1%; late D: 42%, 15.0% |
 
 bench_sim 10.6 us/tick on this machine (best of 3).
+- **Stage 1: done, goldens unchanged** (a Balanced keeper is a zero table). D-059: `SimState.tend` (int8 offsets from
+  50, hashed only when non-zero; SimState 3224 -> 3360 bytes), `style.c` (presets, byte -> parameter mapping),
+  `WpMatchConfig.gk_style[2]`, MIRRORED copies team 0's. Quick-match setup rows "Your keeper" / "Opponent keeper"
+  (saved), the keeper's card shows his style. New test `test_gk_style`. Nothing reads the style yet.
 
 **CP0.5a (aerial play, stages 0-5, D-046..D-052) + CP0.5b (chase assist D-049, switching D-050) + D-053 (a human's
 corner) + D-054 (keepers face the ball): ✅ done, all committed, awaiting the owner's playtest** (he asked to test

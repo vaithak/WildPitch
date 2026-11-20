@@ -95,6 +95,8 @@ static WpMatchConfig match_config(const Game *g) {
     cfg.ai_level[1] = (uint8_t)g->set.difficulty;                    /* the opposition; our team-mates stay NORMAL */
     cfg.assist_level = (uint8_t)g->set.assist;                       /* D-037 */
     cfg.switch_mode = (uint8_t)g->set.switching;                     /* D-050 */
+    cfg.gk_style[0] = (uint8_t)g->set.gk_style[0];                   /* keeper styles (CP0.7, D-059) */
+    cfg.gk_style[1] = (uint8_t)g->set.gk_style[1];
     return cfg;
 }
 
@@ -444,6 +446,10 @@ int main(int argc, char **argv) {
         if (g.set.kit[0] < 0 || g.set.kit[0] >= WP_KIT_COUNT || g.set.kit[1] < 0 || g.set.kit[1] >= WP_KIT_COUNT ||
             g.set.kit[0] == g.set.kit[1]) { g.set.kit[0] = 0; g.set.kit[1] = 1; }
     }
+    if (shot_path && getenv("WP_GK")) {                   /* captures: WP_GK=home,away (WP_GK_* presets, CP0.7) */
+        sscanf(getenv("WP_GK"), "%d,%d", &g.set.gk_style[0], &g.set.gk_style[1]);
+        for (int t = 0; t < 2; t++) if (g.set.gk_style[t] < 0 || g.set.gk_style[t] >= WP_GK_PRESET_N) g.set.gk_style[t] = 0;
+    }
     g.menu.set = &g.set;
     g.title.set = &g.set;
     g.harness = harness;
@@ -523,7 +529,7 @@ int main(int argc, char **argv) {
     bool was_paused = false, title_dirty = true;
     if (g.in_title) {
         wp_title_open(&g.title);
-        if (title_shot && getenv("WP_TITLE_SETUP")) { g.title.screen = WP_TS_SETUP; g.title.sel = 7; }
+        if (title_shot && getenv("WP_TITLE_SETUP")) { g.title.screen = WP_TS_SETUP; g.title.sel = 9; }   /* "Kick off!" */
         wp_audio_crowd(&g.audio, 0.6f, 0);                /* a murmur behind the title */
     }
     if (menu_shot) { wp_menu_open(&g.menu); if (!getenv("WP_MENU_MAIN")) { g.menu.screen = WP_MENU_CONTROLS; g.menu.sel = WP_KEY_PASS; } else g.menu.sel = 1; }

@@ -914,3 +914,26 @@ point (D-047) where the ball passes at chest height behind his marker.
   launched on their real flight (`aim_real`: the drag-free launch arrived under the head band), `test_lob` #6 now 40
   matches gated at 66% (the 20-match / 69% gate sat on the mean: HEAD itself measures 67% on 40 and 68-69% on 80).
   Goldens updated on purpose (5v5 `1eba993567b6644e`, 7v7 `09a0ffa67b5f3086`).
+
+## D-059 — Keeper style: tendencies apart from capability, a per-player table, presets in the setup (2026-11-20, CP0.7)
+Owner (2026-11-20): keepers come out "during corners but also ... 1-on-1 with a striker ... this is the part that people
+can train their team for"; answers to the report's questions: accept fewer goals (open-play goals within +-15%, total
+floor ~0.37/min, corners realistic), style chosen per team in quick-match setup (default Balanced) and shown on the
+keeper's card, no human rush button, realistic keeper fouls. Spec: reports/Goalkeeper sweeping and claiming.md.
+- **Decision lives in `keeper_ai.c`** (stage 0): candidates x utility (D-008), the dive / jump / smother physics in
+  keeper.c. Every literal of the old `keeper()` is a `T_GK_*` in tuning.h.
+- **Style = six tendency bytes** (depth, sweep, range, claim, punch, rush), 0..100 with 50 = Balanced, in a per-player
+  table `SimState.tend[WP_MAX_PLAYERS][WP_TEND_N]` stored as int8 offsets from 50: a zeroed state is Balanced and an
+  all-zero table is not hashed (the `rules` / `assist_level` precedent), so Balanced keepers kept both goldens at
+  stage 1. Per player (not per team slot) so it belongs to the keeper and extends to outfield tendencies; not stats
+  (no RNG draws, no zero-sum squad generation, never switched off by NEUTRAL). A byte only moves a threshold in a
+  utility; speed, reach and reactions stay in PACE / KEEPING (EA FC 25's Rush Out fix).
+- **Mapping** (`style.c`): each parameter piecewise linear through its values at 0 / 50 / 100 (`T_GKS_*`); lengths are
+  fractions of the pitch length. Presets: Line {15 x 6}, Balanced {50 x 6}, Sweeper {85, 85, 85, claim 55, punch 50,
+  85}, Commander {claim 90, else 50}. `sim_gk_preset_of` names a keeper's bytes (the card), -1 = custom (drills later).
+- **Config**: `WpMatchConfig.gk_style[2]` (WP_GK_*, 0 = Balanced). `WP_STATS_MIRRORED` copies team 0's tendencies to
+  team 1, as it copies stats (fairness runs); OWN keeps each team's. Harnesses: `WP_GK_STYLE=a[,b]` (tests/gk_metrics.h,
+  never parsed in src/sim); game captures `WP_GK=home,away`.
+- **Game**: quick-match rows "Your keeper" / "Opponent keeper" (Line - Balanced - Sweeper - Commander; settings.cfg
+  `keeper_home` / `keeper_away`, old files load as Balanced); the keeper's card reads "KEEPER <style> KEEP .. PAS ..
+  PAC ..". The setup panel's row gap tightens for 11 rows.

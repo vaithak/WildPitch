@@ -9,6 +9,7 @@
  *   restart.c throw-ins, corners, goal kicks: spot, taker, distance rule
  *   keeper.c  goalkeeper dives: catch / parry along the outstretched body
  *   keeper_ai.c  the AI keeper's decision: HOLD / SHOT / SWEEP candidates (CP0.7)
+ *   style.c   tendencies (CP0.7): the per-player table, keeper presets, byte -> parameter mapping
  *   tackle.c  standing tackles (human J when they have the ball nearby; AI later)
  *   team_plan.c  team layer: ball-winner, cover, capped zonal markers, rest defence, support, runner
  *   formation.c  ball-dependent formation spots (in / out of possession blocks)
@@ -150,6 +151,13 @@ fv2  cross_solve(const SimState *s, int r, fx *vz, fv2 *meet, fx *t_meet);   /* 
 /* clock.c (D-036) */
 void clock_step(SimState *s);
 void clock_add_stoppage(SimState *s, int game_seconds);
+
+/* style.c (CP0.7, D-059): tendencies -> decision parameters */
+enum { GKP_DEPTH_K = 0, GKP_DEPTH_MAX, GKP_CHIP_CAP, GKP_SWEEP_M, GKP_SWEEP_R, GKP_CLAIM_M, GKP_CLAIM_R, GKP_PUNCH_D,
+       GKP_SET_D, GKP_RUSH_M, GKP_N };
+void tend_init(SimState *s, const WpMatchConfig *cfg);       /* presets from the config; MIRRORED copies team 0 */
+fx   gk_param(const SimState *s, int i, int which);          /* player i's GKP_* (metres / seconds / slope) */
+fx   gk_param_at(int which, int byte, fx pitch_len);         /* the mapping itself (tests) */
 
 /* stats.c (D-034) */
 void stats_init(SimState *s, uint8_t mode);

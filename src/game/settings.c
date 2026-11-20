@@ -14,6 +14,12 @@ static const char *SWITCH_ID[4] = {"legacy", "manual", "events", "assisted"};   
 static const char *SWITCH_NAME[4] = {"Legacy", "Manual", "Events", "Assisted"};
 static const char *FORMAT_ID[2] = {"7v7", "5v5"};
 static const int HALF_MIN[3] = {3, 5, 8};
+/* keeper styles (CP0.7): ids / names by WP_GK_* preset; the menu cycles them Line - Balanced - Sweeper - Commander */
+static const char *GK_ID[WP_GK_PRESET_N] = {"balanced", "line", "sweeper", "commander"};
+static const char *GK_NAME[WP_GK_PRESET_N] = {"Balanced", "Line", "Sweeper", "Commander"};
+static const int GK_ORDER[WP_GK_PRESET_N] = {WP_GK_LINE, WP_GK_BALANCED, WP_GK_SWEEPER, WP_GK_COMMANDER};
+
+const char *wp_gk_style_name(int preset) { return preset >= 0 && preset < WP_GK_PRESET_N ? GK_NAME[preset] : "Custom"; }
 
 void wp_settings_defaults(WpSettings *s) {
     memset(s, 0, sizeof *s);
@@ -24,6 +30,7 @@ void wp_settings_defaults(WpSettings *s) {
     s->half_min = 5;
     s->format = WP_FORMAT_7V7;
     s->kit[0] = 0; s->kit[1] = 1;
+    s->gk_style[0] = s->gk_style[1] = WP_GK_BALANCED;
 }
 
 static int find_id(const char *v, const char *const *ids, int n) {
@@ -43,6 +50,7 @@ static void sanitize(WpSettings *s) {
     s->format = clampi(s->format, 0, 1);
     for (int t = 0; t < 2; t++) s->kit[t] = clampi(s->kit[t], 0, WP_KIT_COUNT - 1);
     if (s->kit[0] == s->kit[1]) s->kit[1] = (s->kit[0] + 1) % WP_KIT_COUNT;
+    for (int t = 0; t < 2; t++) s->gk_style[t] = clampi(s->gk_style[t], 0, WP_GK_PRESET_N - 1);
 }
 
 void wp_settings_from_text(WpSettings *s, const char *text) {
@@ -70,6 +78,8 @@ void wp_settings_from_text(WpSettings *s, const char *text) {
         else if (!strcmp(key, "format") && (k = find_id(val, FORMAT_ID, 2)) >= 0) s->format = k;
         else if (!strcmp(key, "kit_home") && num) s->kit[0] = iv;
         else if (!strcmp(key, "kit_away") && num) s->kit[1] = iv;
+        else if (!strcmp(key, "keeper_home") && (k = find_id(val, GK_ID, WP_GK_PRESET_N)) >= 0) s->gk_style[0] = k;
+        else if (!strcmp(key, "keeper_away") && (k = find_id(val, GK_ID, WP_GK_PRESET_N)) >= 0) s->gk_style[1] = k;
     }
     sanitize(s);
 }
@@ -80,9 +90,10 @@ int wp_settings_to_text(const WpSettings *in, char *buf, int cap) {
     return snprintf(buf, (size_t)cap,
                     "# WildPitch settings\ndifficulty = %s\nassist = %s\nswitching = %s\n"
                     "volume_master = %d\nvolume_effects = %d\nvolume_crowd = %d\nmuted = %d\nframe_rate = %d\n"
-                    "half_minutes = %d\nformat = %s\nkit_home = %d\nkit_away = %d\n",
+                    "half_minutes = %d\nformat = %s\nkit_home = %d\nkit_away = %d\nkeeper_home = %s\nkeeper_away = %s\n",
                     DIFF_ID[s.difficulty], ASSIST_ID[s.assist], SWITCH_ID[s.switching], s.vol_master, s.vol_fx,
-                    s.vol_crowd, s.muted ? 1 : 0, s.battery ? 30 : 60, s.half_min, FORMAT_ID[s.format], s.kit[0], s.kit[1]);
+                    s.vol_crowd, s.muted ? 1 : 0, s.battery ? 30 : 60, s.half_min, FORMAT_ID[s.format], s.kit[0], s.kit[1],
+                    GK_ID[s.gk_style[0]], GK_ID[s.gk_style[1]]);
 }
 
 static char *settings_file(void) {
@@ -127,6 +138,8 @@ void wp_settings_row_text(const WpSettings *s, WpSetRow row, char *buf, int cap)
     case WP_SET_HALF:       snprintf(buf, c, "Half length: < %d min >", s->half_min); break;
     case WP_SET_KIT0:       snprintf(buf, c, "Your kit: < %s >", wp_kit(s->kit[0])->name); break;
     case WP_SET_KIT1:       snprintf(buf, c, "Opponent kit: < %s >", wp_kit(s->kit[1])->name); break;
+    case WP_SET_GK0:        snprintf(buf, c, "Your keeper: < %s >", GK_NAME[clampi(s->gk_style[0], 0, WP_GK_PRESET_N - 1)]); break;
+    case WP_SET_GK1:        snprintf(buf, c, "Opponent keeper: < %s >", GK_NAME[clampi(s->gk_style[1], 0, WP_GK_PRESET_N - 1)]); break;
     case WP_SET_VOL_MASTER: snprintf(buf, c, "Master volume: < %d >%s", s->vol_master, s->muted ? "  (muted: M)" : ""); break;
     case WP_SET_VOL_FX:     snprintf(buf, c, "Effects volume: < %d >", s->vol_fx); break;
     case WP_SET_VOL_CROWD:  snprintf(buf, c, "Crowd volume: < %d >", s->vol_crowd); break;
@@ -157,6 +170,12 @@ void wp_settings_row_change(WpSettings *s, WpSetRow row, int dir) {
         s->kit[t] = k;
         break;
     }
+    case WP_SET_GK0: case WP_SET_GK1: {                        /* Line - Balanced - Sweeper - Commander */
+        int t = row == WP_SET_GK1, k = 0;
+        for (int o = 0; o < WP_GK_PRESET_N; o++) if (GK_ORDER[o] == s->gk_style[t]) k = o;
+        s->gk_style[t] = GK_ORDER[(k + WP_GK_PRESET_N + d) % WP_GK_PRESET_N];
+        break;
+    }
     case WP_SET_VOL_MASTER: s->vol_master = clampi(s->vol_master + d, 0, 10); if (d > 0) s->muted = false; break;
     case WP_SET_VOL_FX:     s->vol_fx = clampi(s->vol_fx + d, 0, 10); break;
     case WP_SET_VOL_CROWD:  s->vol_crowd = clampi(s->vol_crowd + d, 0, 10); break;
@@ -169,7 +188,8 @@ static bool same(const WpSettings *a, const WpSettings *b) {
     return a->difficulty == b->difficulty && a->assist == b->assist && a->switching == b->switching &&
            a->vol_master == b->vol_master && a->vol_fx == b->vol_fx && a->vol_crowd == b->vol_crowd &&
            a->muted == b->muted && a->battery == b->battery && a->half_min == b->half_min && a->format == b->format &&
-           a->kit[0] == b->kit[0] && a->kit[1] == b->kit[1];
+           a->kit[0] == b->kit[0] && a->kit[1] == b->kit[1] && a->gk_style[0] == b->gk_style[0] &&
+           a->gk_style[1] == b->gk_style[1];
 }
 
 int wp_check_settings(void) {
@@ -177,14 +197,17 @@ int wp_check_settings(void) {
     WpSettings a, b;
     wp_settings_defaults(&a);
     bad += a.difficulty != WP_AI_NORMAL || a.assist != WP_ASSIST_NORMAL || a.switching != WP_SWITCH_EVENTS ||
-           a.half_min != 5 || a.format != WP_FORMAT_7V7 || a.battery || a.kit[0] == a.kit[1];
+           a.half_min != 5 || a.format != WP_FORMAT_7V7 || a.battery || a.kit[0] == a.kit[1] ||
+           a.gk_style[0] != WP_GK_BALANCED || a.gk_style[1] != WP_GK_BALANCED;
     /* a pre-CP0.6 file still loads (and other keys keep their defaults) */
     wp_settings_defaults(&b);
     wp_settings_from_text(&b, "# WildPitch settings\ndifficulty = hard\nassist = low\nswitching = assisted\n");
-    bad += b.difficulty != WP_AI_HARD || b.assist != WP_ASSIST_LOW || b.switching != WP_SWITCH_ASSISTED || b.vol_master != 8;
+    bad += b.difficulty != WP_AI_HARD || b.assist != WP_ASSIST_LOW || b.switching != WP_SWITCH_ASSISTED || b.vol_master != 8 ||
+           b.gk_style[0] != WP_GK_BALANCED;
     /* round trip of every field */
     a.difficulty = 0; a.assist = 3; a.switching = WP_SWITCH_MANUAL; a.vol_master = 3; a.vol_fx = 10; a.vol_crowd = 0;
     a.muted = true; a.battery = true; a.half_min = 8; a.format = WP_FORMAT_5V5; a.kit[0] = 4; a.kit[1] = 2;
+    a.gk_style[0] = WP_GK_SWEEPER; a.gk_style[1] = WP_GK_COMMANDER;
     char buf[512];
     wp_settings_to_text(&a, buf, (int)sizeof buf);
     wp_settings_defaults(&b);
@@ -192,8 +215,17 @@ int wp_check_settings(void) {
     bad += !same(&a, &b);
     /* garbage is ignored, out-of-range values are clamped, kits never clash */
     wp_settings_defaults(&b);
-    wp_settings_from_text(&b, "volume_master = 99\nhalf_minutes = 7\nkit_home = 1\nkit_away = 1\nnonsense\n= =\n");
-    bad += b.vol_master != 10 || b.half_min != 5 || b.kit[0] == b.kit[1];
+    wp_settings_from_text(&b, "volume_master = 99\nhalf_minutes = 7\nkit_home = 1\nkit_away = 1\nkeeper_home = wall\nnonsense\n= =\n");
+    bad += b.vol_master != 10 || b.half_min != 5 || b.kit[0] == b.kit[1] || b.gk_style[0] != WP_GK_BALANCED;
+    /* the keeper rows visit every style and come back (Line - Balanced - Sweeper - Commander) */
+    wp_settings_defaults(&b);
+    {
+        int seen = 0;
+        for (int i = 0; i < WP_GK_PRESET_N; i++) { wp_settings_row_change(&b, WP_SET_GK1, 1); seen |= 1 << b.gk_style[1]; }
+        bad += seen != (1 << WP_GK_PRESET_N) - 1 || b.gk_style[1] != WP_GK_BALANCED || b.gk_style[0] != WP_GK_BALANCED;
+        wp_settings_row_change(&b, WP_SET_GK0, -1);
+        bad += b.gk_style[0] != WP_GK_LINE;
+    }
     /* rows cycle and stay valid */
     wp_settings_defaults(&b);
     for (int r = 0; r < WP_SET_COUNT; r++)

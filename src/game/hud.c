@@ -1,6 +1,7 @@
 /* hud.c - see hud.h. */
 #include <stdio.h>
 #include "game/hud.h"
+#include "game/settings.h"   /* wp_gk_style_name */
 
 void wp_hud_player(SDL_Renderer *r, const SimState *s, int seat, int w, int h) {
     int i = s->seat_player[seat];
@@ -8,7 +9,8 @@ void wp_hud_player(SDL_Renderer *r, const SimState *s, int seat, int w, int h) {
     const uint8_t *st = s->stats[i];
     char buf[96];
     if (s->players[i].role == WP_ROLE_KEEPER)
-        snprintf(buf, sizeof buf, "KEEPER  KEEP %2d  PAS %2d  PAC %2d  ENERGY", st[WP_STAT_KEEPING], st[WP_STAT_PASSING], st[WP_STAT_PACE]);
+        snprintf(buf, sizeof buf, "KEEPER  %s  KEEP %2d  PAS %2d  PAC %2d  ENERGY", wp_gk_style_name(sim_gk_preset_of(s, i)),
+                 st[WP_STAT_KEEPING], st[WP_STAT_PASSING], st[WP_STAT_PACE]);   /* style = tendency, stats = capability */
     else
         snprintf(buf, sizeof buf, "PAC %2d  CTL %2d  PAS %2d  SHO %2d  TCK %2d  STA %2d  ENERGY", st[WP_STAT_PACE],
                  st[WP_STAT_CONTROL], st[WP_STAT_PASSING], st[WP_STAT_SHOOTING], st[WP_STAT_TACKLING], st[WP_STAT_STAMINA]);
