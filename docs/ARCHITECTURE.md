@@ -38,6 +38,10 @@ src/sim/                DETERMINISTIC CORE — no SDL, no floats, no libm, no ma
   header.c              contextual headers (D-010/D-019/D-048): trigger on J/K at a high ball, legs step under it while
                         the stick aims, jump timed so the apex meets it, head-band contact, header law + pass solve
   brain.c               INSTINCT AI (D-023): candidates x feature utility -> input/kick/tackle for every non-seat player
+  brain_internal.h      the instinct AI's action ids (WpPlayer.ai_act; hashed: append only), shared with keeper_ai.c
+  keeper_ai.c           the AI keeper's decision (CP0.7, D-059): SHOT reflex + HOLD / SWEEP (... CLAIM / SET / RUSH)
+                        candidates x utility, read from his style; brain.c calls it for a keeper off the ball
+  keeper.c              keeper actions' physics: the dive (catch / parry along the outstretched body)
   team_plan.c           per-team roles each tick (D-030): ball-winner (hysteresis), cover, capped markers, rest
                         defence, near-support, runner -> SimState.plan[2]; read by brain.c
   formation.c           ball-dependent formation blocks in/out of possession, blended by poss_fade -> shape_spot()
@@ -78,7 +82,7 @@ src/game/               PRESENTATION + PLATFORM (SDL3, floats OK)
                         lay-off families + the header's reach, fitted so the limb meets the ball on the contact tick
   stance_vis.h/.c       sim -> stance adapter (D-052): the contact plan before a touch, last_touch_kind after it
   pose_check.h/.c       --check-kick-pose's stance part: every stance's limb within 0.15 m of the ball at contact
-tools/playtest/         headless playtest harnesses (sel.c = pass receiver sweep: pick rate, out-of-play, reach) (scripted seat inputs) used to find/verify passing feel issues
+tools/playtest/         headless playtest harnesses (gk_audit.c = CP0.7 keeper audit over tests/gk_metrics.h, forked jobs; (sel.c = pass receiver sweep: pick rate, out-of-play, reach) (scripted seat inputs) used to find/verify passing feel issues
 tests/                  headless tests (test_*.c auto-registered with ctest), bench_sim.c
   test_ball.c           physics, curl, roll distances + inverse, bounce (drop/continuity/chip), posts/bar, goals, net, outs
   test_ball_control.c   dribble feel targets, never-whiff kicks, height bands, no-magnet checks, shot table (prints)
@@ -91,6 +95,8 @@ tests/                  headless tests (test_*.c auto-registered with ctest), be
                         switching rules, through balls (lead by hold), lob over a defender + solver agreement,
                         headers (stand/jump, at goal scores, pass hands off)
   sim_test_helpers.h    setup_empty(), run_seat()
+  gk_metrics.h          keeper counters (CP0.7, frozen definitions): depth, crosses stopped, actions outside the box,
+                        1v1s, corner / open-play goals, keeper fouls; aerial_metrics.h = lobs / aerial contacts
   scripted_match.h      deterministic input script shared by determinism test + bench
   golden/determinism.txt  golden final-state hash of the scripted 10-min match
 tools/                  fetch_deps.sh, check_determinism.sh, gen_trig_table.py, perf_measure.py (docs/PERF.md)

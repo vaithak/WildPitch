@@ -8,6 +8,7 @@
  *   header.c  contextual headers: trigger, take-off timing, head-band contact
  *   restart.c throw-ins, corners, goal kicks: spot, taker, distance rule
  *   keeper.c  goalkeeper dives: catch / parry along the outstretched body
+ *   keeper_ai.c  the AI keeper's decision: HOLD / SHOT / SWEEP candidates (CP0.7)
  *   tackle.c  standing tackles (human J when they have the ball nearby; AI later)
  *   team_plan.c  team layer: ball-winner, cover, capped zonal markers, rest defence, support, runner
  *   formation.c  ball-dependent formation spots (in / out of possession blocks)
@@ -114,6 +115,8 @@ int  restart_legal_target(const SimState *s, int j, fv2 *out);
 int  restart_legal_point(const SimState *s, int j, fv2 pos, fv2 *out);   /* same, for a point he's heading to */   /* free kick / penalty to team (D-040/041) */
 void restart_step(SimState *s);
 int  restart_is_taker(const SimState *s, int i);
+/* keeper_ai.c (CP0.7): the AI keeper's decision off the ball -> his input / a dive */
+void keeper_ai(SimState *s, int i, WpSeatInput *out);
 /* keeper.c */
 void keeper_dive_start(SimState *s, int i, int side);
 void keeper_step(SimState *s, int i, const WpInput *in);

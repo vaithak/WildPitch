@@ -460,6 +460,18 @@
 #define T_PUNT_SPEED       FX(21.0)   /* keeper's punt from the hands ... */
 #define T_PUNT_VZ          FX(8.0)    /* ... and its loft */
 #define T_KEEPER_RUSH_V    FX(8.0)    /* he only comes out for loose balls slower than this (never to cut out a shot) */
+/* the AI keeper's decision (keeper_ai.c, CP0.7) */
+#define T_GK_DEPTH_K       FX(0.12)   /* HOLD: depth off the line = k x the ball's distance from the goal centre ... */
+#define T_GK_DEPTH_MIN     FX(0.6)    /* ... at least ... */
+#define T_GK_DEPTH_MAX     FX(3.0)    /* ... at most */
+#define T_GK_SHOT_VIN      FX(4.0)    /* SHOT: a loose ball coming toward his goal faster than this (m/s) ... */
+#define T_GK_SHOT_T        FX(1.5)    /* ... reaching his line within this (s) ... */
+#define T_GK_SHOT_WIDE     FX(1.0)    /* ... crossing it within this of a post */
+#define T_GK_SHUFFLE_WIDE  FX(0.5)    /* he shuffles to its line at most this far outside a post */
+#define T_GK_DIVE_WIDE     FX(0.3)    /* he dives only for a ball crossing within this of a post */
+#define T_GK_SWEEP_R       FX(7.0)    /* SWEEP: a loose ball this close to his goal centre (and slower than RUSH_V) */
+#define T_GK_STEER_K       FX(5.0)    /* he walks to his spot at min(sprint, this x the distance) m/s */
+#define T_GK_NO_MEET       FX(9.0)    /* "can't meet it" time (s) in the arrival race */
 
 /* ---- kicks ---- */
 #define T_CHARGE_MAX_TICKS 36         /* full power after 0.6 s */

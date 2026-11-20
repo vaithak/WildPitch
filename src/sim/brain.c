@@ -14,11 +14,10 @@
  * MARK (goal-side of an opponent), RECEIVE (a pass to me: run through the planned meet). TACKLE fires when pressing
  * and the carrier's ball is exposed in front of me.
  * On the ball: DRIBBLE (8 directions), PASS / THROUGH to each team-mate, SHOOT.
- * Keepers: KEEP (stay on the line between ball and goal centre, come out with the ball; meet a shot's line). */
+ * Keepers: keeper_ai.c (CP0.7: HOLD / SHOT / SWEEP ... candidates of their own). */
 #include "sim/sim_internal.h"
 
-enum { AI_NONE = 0, AI_SHAPE, AI_SUPPORT, AI_RUN, AI_CHASE, AI_PRESS, AI_COVER, AI_MARK, AI_RECEIVE,
-       AI_DRIBBLE, AI_PASS, AI_THROUGH, AI_SHOOT, AI_KEEP, AI_CROSS, AI_HEAD, AI_REST, AI_AIR, AI_N };
+#include "sim/brain_internal.h"
 
 /* candidate features (fx). F_BIAS is always 1. */
 enum { F_FWD = 0,    /* metres gained toward the opponent goal (target vs ball) */
@@ -70,7 +69,6 @@ static fx clampf(fx v, fx lo, fx hi) { return fx_clamp(v, lo, hi); }
 /* difficulty knobs for a team (D-028) */
 static const uint8_t LV_DECIDE[WP_AI_LEVELS] = T_AI_DECIDE_BY_LEVEL;
 static const uint8_t LV_PASS_REACT[WP_AI_LEVELS] = T_AI_PASS_REACT_BY_LEVEL;
-static const uint8_t LV_KEEPER_REACT[WP_AI_LEVELS] = T_KEEPER_REACT_BY_LEVEL;
 static const fx LV_EXPOSED[WP_AI_LEVELS] = T_AI_TACKLE_EXPOSED_BY_LEVEL;
 static int lvl(const SimState *s, int team) { return s->ai_level[team] < WP_AI_LEVELS ? s->ai_level[team] : WP_AI_NORMAL; }
 static fx dist(fv2 a, fv2 b) { return fv2_len(fv2_sub(a, b)); }
@@ -430,63 +428,6 @@ fv2 brain_shot_target(const SimState *s, int team) {
 }
 static fv2 shot_target(const Ctx *x) { return brain_shot_target(x->s, x->team); }
 
-static void keeper(Ctx *x, WpSeatInput *out) {
-    SimState *s = (SimState *)x->s;
-    WpPlayer *p = &s->players[x->i];
-    const WpBall *b = &s->ball;
-    fv2 g = x->own_goal;
-    fv2 to_ball = fv2_sub(b->pos, g);
-    fx db = fv2_len(to_ball);
-    fx out_d = clampf(fx_mul(db, FX(0.12)), FX(0.6), FX(3.0));
-    if (b->owner >= 0 && s->players[b->owner].team != x->team && db < T_KEEPER_NARROW_D)   /* close carrier: come off */
-        out_d = clampf(fx_mul(db, T_KEEPER_NARROW_K), out_d, T_KEEPER_NARROW_MAX);          /* the line, narrow the angle */
-    fv2 at = fv2_add(g, fv2_scale(fv2_norm(to_ball), out_d));
-    fx gw = s->pitch.goal_width / 2;
-    at.y = clampf(at.y, -gw, gw);
-    /* a shot coming: after reacting (T_KEEPER_REACT), shuffle across to where it will cross my line */
-    fx vin = -b->vel.x * x->sg;                           /* speed toward my goal */
-    fx cap = player_top_speed(s, x->i, 1);
-    int shot = 0;
-    if (b->owner < 0 && vin > FX(4.0)) {
-        fx t = fx_div(fx_abs(b->pos.x - p->pos.x), vin);
-        fx cy = b->pos.y + fx_mul(b->vel.y, t);
-        if (t < FX(1.5) && fx_abs(cy) < gw + FX(1.0)) {
-            shot = 1;
-            int react = (int)LV_KEEPER_REACT[lvl(s, x->team)]
-                      - (int)(fx_mul(FX_INT(T_STAT_KEEP_REACT), stat_k(s, x->i, WP_STAT_KEEPING)) / FX_ONE);   /* D-034 */
-            if (p->ai_wait < react) { p->ai_wait++; at = p->ai_goal; }   /* reading it */
-            else {
-                at = fv2_make(p->pos.x, clampf(cy, -gw - FX(0.5), gw + FX(0.5)));
-                fx gap = cy - p->pos.y;
-                /* too far to shuffle and it's nearly here: dive (only for balls heading for the goal) */
-                if (p->action == WP_ACT_NONE && p->z == 0 && fx_abs(gap) > T_DIVE_MIN_GAP && t < T_DIVE_WHEN &&
-                    fx_abs(cy) < gw + FX(0.3)) {
-                    keeper_dive_start(s, x->i, gap > 0 ? 1 : -1);
-                    p->ai_act = AI_KEEP;
-                    return;
-                }
-            }
-            cap = T_KEEPER_SHUFFLE;
-        }
-    }
-    if (!shot) p->ai_wait = 0;
-    /* a loose, slow ball in front of me that I get to first: come and take it (never to cut out a shot) */
-    if (!shot && b->owner < 0 && db < FX(7.0) && fv2_len(b->vel) < T_KEEPER_RUSH_V) {
-        Meet m = meet_choose(s, p, fv2_make(0, 0), 0);
-        fx mine = m.found ? m.t : FX(9.0), theirs = FX(9.0);
-        int o0 = (1 - x->team) * s->n_per_side;
-        for (int j = o0; j < o0 + s->n_per_side; j++) {
-            Meet mo = meet_choose(s, &s->players[j], fv2_make(0, 0), 0);
-            if (mo.found && mo.t < theirs) theirs = mo.t;
-        }
-        if (m.found && mine < theirs) at = m.pos;
-    }
-    p->ai_act = AI_KEEP;
-    p->ai_goal = at;
-    fx d = dist(at, p->pos);
-    team_steer_speed(s, p, at, fx_min(fx_mul(d, FX(5.0)), cap), out);
-}
-
 void brain_input(SimState *s, int i, WpSeatInput *out) {
     WpPlayer *p = &s->players[i];
     const WpBall *b = &s->ball;
@@ -553,7 +494,7 @@ void brain_input(SimState *s, int i, WpSeatInput *out) {
         sim_player_kick(s, i, &k);
         return;
     }
-    if (p->role == WP_ROLE_KEEPER && !owner) { keeper(&x, out); return; }
+    if (p->role == WP_ROLE_KEEPER && !owner) { keeper_ai(s, i, out); return; }   /* keeper_ai.c (CP0.7) */
     if (owner && b->held) {                              /* keeper with it in his hands: look up, then distribute */
         if (p->ai_hold < T_AI_KEEPER_HOLD || p->action != WP_ACT_NONE) return;
         int best = -1; fx bs = 0;

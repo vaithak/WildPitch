@@ -1,8 +1,32 @@
 # Status
 
-_Last updated: 2026-11-18 by Claude session (D-058 corner header duels)_
+_Last updated: 2026-11-20 by Claude session (CP0.7 keepers, in progress)_
 
 ## Current checkpoint
+**CP0.7 "Keepers who come out, with a style" (reports/Goalkeeper sweeping and claiming.md; owner answers in
+PLAYTEST_FEEDBACK 2026-11-20): in progress.** Stages per the report (0 refactor + measure, 1 style storage, 2 depth,
+3 claims, 4 sweeping, 5 1v1, 6 calibrate).
+- **Stage 0: done, goldens unchanged** (5v5 `1eba993567b6644e`, 7v7 `09a0ffa67b5f3086`). `keeper()` moved out of brain.c
+  into `src/sim/keeper_ai.c` as candidates (SHOT reflex, HOLD, SWEEP = the old 7 m / 8 m/s rule), its literals into
+  tuning.h (`T_GK_*`); the AI action ids into `brain_internal.h`. Keeper counters `tests/gk_metrics.h` + harness
+  `tools/playtest/gk_audit.c` (forked jobs; 240 matches in ~14 s).
+- **Baseline (HEAD b2e97f3, `gk_audit 240 5`, WP_STATS=1 WP_RULES=3, both keepers; OWN stats in brackets):**
+
+| Metric | Baseline |
+|---|---|
+| Depth, ball < 12 / 12-20 / 20-35 / > 35 m | 1.11 / 1.52 / 2.23 / 2.87 m; 2-3 m off the line 85% of the time; outside the box 0.00% |
+| Depth at corner kicks | 0.03 m (on the line, near-post side) |
+| Crosses into the box stopped by the keeper | 0 of 303 (corners 0 of 194) [0 of 309] |
+| Keeper actions outside the box | 0 per 90 keeper-min, 0 per cross faced |
+| 1v1s won by the keeper (touched it, no goal in 3 s) | 22.9% of 323 (not scored 54.8%) [24.6% of 325] |
+| Goals / min total, open play | 0.422, 0.350 (507 / 420 in 240 x 5 min) [0.428, 0.353] |
+| Corner goals (within 5 s) | 87 of 347 = 25.1% [26.4%] |
+| Lob completion | 67% (831 / 1235) |
+| Fouls / penalties | 401 / 17 |
+| Human corner guard (`corner_duel 1|2 2 20 60`, WP_SEEDS=40) | early D: attackers first 45%, goals 12.1%; late D: 42%, 15.0% |
+
+bench_sim 10.6 us/tick on this machine (best of 3).
+
 **CP0.5a (aerial play, stages 0-5, D-046..D-052) + CP0.5b (chase assist D-049, switching D-050) + D-053 (a human's
 corner) + D-054 (keepers face the ball): ✅ done, all committed, awaiting the owner's playtest** (he asked to test
 them together with the next checkpoint). Their playtest guides are below (stage 5 down to CP0.5b part 1, D-053/D-054

@@ -42,3 +42,8 @@ D-058: `corner_duel.c mode skip holdmin holdmax [t]` (a human's corner to a box 
 early/late, 3 = `WP_PRESS`; skip 2 = A held from the flag; `WP_SEEDS`, `WP_JITTER`), `corner_ai.c` (AI-taken corners,
 same setup), `corner_trace.c hold mode` (per tick), `corners_match.c [matches] [minutes] [seven]` (corners in AI vs AI
 matches: first touch, shots, goals within 5 s).
+
+CP0.7: `gk_audit.c [matches=240] [minutes=5] [jobs=8]` (keepers: depth by ball distance, at corners, crosses stopped,
+actions outside the box per 90 keeper-minutes and per cross faced, 1v1s won, corner / open-play goals, keeper fouls,
+plus aerial.c's lob numbers; definitions frozen in `tests/gk_metrics.h`; forks `jobs` processes; `WP_STATS`,
+`WP_RULES`, `WP_SEED0`, `WP_GK_STYLE=line|balanced|sweeper|commander[,team 1's]`). 240 matches take ~14 s on 16 jobs.
