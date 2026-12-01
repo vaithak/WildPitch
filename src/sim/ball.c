@@ -93,6 +93,7 @@ static void collide_bodies(SimState *s) {
         if (i == b->owner || p->immune) continue;
         if ((p->action == WP_ACT_JUMP_HEADER || p->action == WP_ACT_STAND_HEADER) && p->kick.kind == WP_KICK_HEADER &&
             !p->kick.done && b->z > WP_BAND_FEET_MAX) continue;    /* going for a header: the head decides (D-010) */
+        if (p->action == WP_ACT_KEEPER_JUMP && !p->kick.done && b->z > WP_BAND_FEET_MAX) continue;   /* claim: the hands */
         if (b->z > p->z + T_BODY_H || b->z + T_BALL_R < p->z) continue;
         fx r = (p->role == WP_ROLE_KEEPER ? T_KEEPER_BODY_R : T_BODY_R) + T_BALL_R;
         fv2 d = fv2_sub(b->pos, p->pos);

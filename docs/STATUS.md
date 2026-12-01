@@ -30,6 +30,25 @@ bench_sim 10.6 us/tick on this machine (best of 3).
   50, hashed only when non-zero; SimState 3224 -> 3360 bytes), `style.c` (presets, byte -> parameter mapping),
   `WpMatchConfig.gk_style[2]`, MIRRORED copies team 0's. Quick-match setup rows "Your keeper" / "Opponent keeper"
   (saved), the keeper's card shows his style. New test `test_gk_style`. Nothing reads the style yet.
+- **Stages 2-4 (depth, claims, sweeping): done, one commit, goldens changed on purpose** (D-060, D-061). HOLD depth
+  curve by style + corner spot; CLAIM (jump-catch / stretch / punch, `WP_ACT_KEEPER_JUMP`), keeper as a contester,
+  "keeper's ball" for his defenders, fouls on a keeper in the air; SWEEP (meet race behind the back line, on a 4-tick
+  beat), clearances outside the box. 480 matches (WP_STATS=1), Line / Balanced / Sweeper / Commander: cross stop 12 / 46
+  / 48 / 62%; corner goals 21.3 / 8.0 / 4.1 / 0.9% (baseline 23.9%); outside-box actions per 90 0.26 / 0.64 / 2.14 /
+  0.64; depth > 35 m 3.75 / 7.23 / 9.95 / 7.23 m; 1v1 won 19 / 22 / 23 / 23% (baseline 21%); goals 0.402 / 0.357 /
+  0.354 / 0.338 per min, open play 0.344 / 0.335 / 0.343 / 0.335 (baseline 0.422 / 0.352); lob completion on deliveries
+  the keeper didn't take 64 / 63 / 60 / 63%. bench_sim +7% (11.7 vs 10.9 us/tick side by side). Human corner guard
+  (stage 3 run): attackers first 34 / 30%, goals 5.4 / 7.1%. Next: stage 5 (1v1), stage 6 calibration.
+
+### Playtest guide (CP0.7, keepers)
+1. Quick match -> "Your keeper" / "Opponent keeper": Line / Balanced / Sweeper / Commander (Left/Right). The keeper's
+   card (when you have him) names his style.
+2. Corners against you: the keeper stands central 1 m off his line; a Balanced / Commander keeper comes for balls
+   dropping in his six-yard box (catches when nobody is near, punches through a man); a Line keeper leaves them.
+3. Your own corners: near-post balls are now contested by the keeper - the penalty-spot delivery (hold A longer) is
+   still yours. Jumping into him while he's up for it is a foul.
+4. Open play: with the ball far away a Sweeper stands ~10 m out, a Line keeper ~3.5 m. Play a through ball behind
+   their back line: a Sweeper / Balanced keeper races out for it (outside his box he kicks it clear), a Line keeper waits.
 
 **CP0.5a (aerial play, stages 0-5, D-046..D-052) + CP0.5b (chase assist D-049, switching D-050) + D-053 (a human's
 corner) + D-054 (keepers face the ball): ✅ done, all committed, awaiting the owner's playtest** (he asked to test

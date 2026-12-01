@@ -351,6 +351,19 @@ static void build_pose(const WpAvatarPose *P, Pose *o) {
         w = smooth01(t / 0.05f) * (1 - smooth01((t - 0.75f) / 0.15f));
         break;
     }
+    case WP_ACT_KEEPER_JUMP: {   /* a claim (CP0.7): both hands up to catch, or fists forward-up to punch; one knee up */
+        int catching = P->kick_foot != 0, jumping = P->kick_windup > 0.0f;   /* sim: windup 1 = a jump, 0 = a stretch */
+        float up = smooth01(t / 0.06f);
+        for (int s = 0; s < 2; s++) {
+            a.sh[s] = (jumping ? (catching ? 2.45f : 2.25f) : 1.15f) * up;   /* up and out in front; standing: at the chest */
+            a.ab[s] = catching ? 0.18f : 0.10f; a.elb[s] = catching ? 0.25f : 0.05f;
+        }
+        if (jumping) { a.hip[1] = 1.15f * up; a.knee[1] = 1.55f * up; }   /* the leading knee up (protects him in the crowd) */
+        a.hip[0] = 0.05f; a.knee[0] = 0.25f;
+        a.lean = -0.06f * up; a.nod = -0.15f * up;
+        w = smooth01(t / 0.06f) * (1 - smooth01((t - 0.70f) / 0.18f));
+        break;
+    }
     case WP_ACT_TACKLE: {        /* lunge: front leg stabs at the ball, low, arms out for balance */
         float k1 = smooth01(t / 0.08f);
         a.hip[1] = 1.05f * k1; a.knee[1] = 0.15f;
@@ -458,6 +471,15 @@ void wp_avatar_toe_pos(const WpAvatarPose *pose, const WpAvatarLook *look, const
     solve(&Q, look, style, x, y, J, &hr);
     V3 t = J[foot ? J_TOE_R : J_TOE_L], a = J[foot ? J_ANK_R : J_ANK_L];
     out[0] = (t.x + a.x) * 0.5f; out[1] = (t.y + a.y) * 0.5f; out[2] = (t.z + a.z) * 0.5f;   /* instep */
+}
+
+void wp_avatar_hands_pos(const WpAvatarPose *pose, const WpAvatarLook *look, const WpAvatarStyle *style,
+                         float x, float y, float out[3]) {
+    V3 J[J_COUNT + 4];
+    float hr;
+    solve(pose, look, style, x, y, J, &hr);
+    V3 l = J[J_HAND_L], r = J[J_HAND_R];
+    out[0] = (l.x + r.x) * 0.5f; out[1] = (l.y + r.y) * 0.5f; out[2] = (l.z + r.z) * 0.5f;   /* between the hands */
 }
 
 /* ------------------------------------------------------------------ drawing */

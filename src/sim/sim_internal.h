@@ -7,7 +7,7 @@
  *   pass_pick.c  who receives a pass (stick cone + score, preview, stick memory)
  *   header.c  contextual headers: trigger, take-off timing, head-band contact
  *   restart.c throw-ins, corners, goal kicks: spot, taker, distance rule
- *   keeper.c  goalkeeper dives: catch / parry along the outstretched body
+ *   keeper.c  goalkeeper actions: dives (catch / parry along the body), claims (jump-catch / punch, CP0.7)
  *   keeper_ai.c  the AI keeper's decision: HOLD / SHOT / SWEEP candidates (CP0.7)
  *   style.c   tendencies (CP0.7): the per-player table, keeper presets, byte -> parameter mapping
  *   tackle.c  standing tackles (human J when they have the ball nearby; AI later)
@@ -80,6 +80,7 @@ fx   header_contact_dist(const SimState *s, int i);   /* head-ball distance if h
 void header_contact(SimState *s, int i, const WpSeatInput *in);
 int  header_action_ends(const WpPlayer *p);
 void header_assist_move(const SimState *s, int i, WpSeatInput *io);
+int  header_jump_ticks(fx h);                       /* ticks in the air to lift the head by h (capped at the apex) */
 int  header_attack_point(const SimState *s, int i, fv2 *to, fx *speed);   /* D-058: a seat's header: the earliest point */
 
 /* seats.c */
@@ -120,6 +121,12 @@ int  restart_is_taker(const SimState *s, int i);
 void keeper_ai(SimState *s, int i, WpSeatInput *out);
 /* keeper.c */
 void keeper_dive_start(SimState *s, int i, int side);
+void keeper_jump_start(SimState *s, int i, int catch_it, int jump);   /* CP0.7 claim: 1 = catch, 0 = punch; jump or stand */
+fx   keeper_reach_k(const SimState *s, int i);      /* 1 + T_GK_REACH_K x KEEPING's k (his reach; capability) */
+fx   keeper_claim_top(const SimState *s, int i);    /* the highest ball his hands can claim */
+int  keeper_contact(const SimState *s, int i, int tmax, int nearest, fv2 *at, fx *z);   /* ... or the nearest point */
+int  keeper_earliest(const SimState *s, int i, int tmax, fv2 *at, fx *z);   /* contact.c: his hands' earliest ring
+                                                    contact inside his box (attackers see him as a contester), -1 */
 void keeper_step(SimState *s, int i, const WpInput *in);
 /* player.c */
 void bodies_separate(SimState *s);
@@ -153,8 +160,8 @@ void clock_step(SimState *s);
 void clock_add_stoppage(SimState *s, int game_seconds);
 
 /* style.c (CP0.7, D-059): tendencies -> decision parameters */
-enum { GKP_DEPTH_K = 0, GKP_DEPTH_MAX, GKP_CHIP_CAP, GKP_SWEEP_M, GKP_SWEEP_R, GKP_CLAIM_M, GKP_CLAIM_R, GKP_PUNCH_D,
-       GKP_SET_D, GKP_RUSH_M, GKP_N };
+enum { GKP_DEPTH_K = 0, GKP_DEPTH_MAX, GKP_CHIP_CAP, GKP_SWEEP_M, GKP_SWEEP_R, GKP_CLAIM_M, GKP_CLAIM_R, GKP_CLAIM_SIX,
+       GKP_PUNCH_D, GKP_SET_D, GKP_RUSH_M, GKP_N };
 void tend_init(SimState *s, const WpMatchConfig *cfg);       /* presets from the config; MIRRORED copies team 0 */
 fx   gk_param(const SimState *s, int i, int which);          /* player i's GKP_* (metres / seconds / slope) */
 fx   gk_param_at(int which, int byte, fx pitch_len);         /* the mapping itself (tests) */

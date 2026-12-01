@@ -1,6 +1,7 @@
 /* team_plan.c - the team layer of the instinct AI (D-030). Every tick, before anyone decides, each team gets:
  *  - a smoothed ball focus and a possession fade (the formation follows these: shape_spot());
  *  - ONE ball-winner (chase a loose ball / press the carrier), chosen by time to the ball, kept unless a challenger
+ *    (a keeper committed to a claim or a sweep is the winner: CP0.7)
  *    is clearly (15%) faster; frozen while an opponent's pass is still being "read" (difficulty reaction);
  *  - ONE cover (goal-side second defender; also presses during the counter-press window after losing it);
  *  - at most 2 markers (3 near our goal; 1 in 5v5), each tied to his own zone (9 m from his spot);
@@ -9,6 +10,7 @@
  * observation for the brain (it gates which candidates exist), not a state machine. */
 #include <string.h>
 #include "sim/sim_internal.h"
+#include "sim/brain_internal.h"
 
 static const uint8_t PASS_REACT[WP_AI_LEVELS] = T_AI_PASS_REACT_BY_LEVEL;
 
@@ -85,8 +87,12 @@ void team_plan_update(SimState *s) {
         int reading = s->pass_target >= 0 && s->players[s->pass_from].team != t &&
                       s->pass_ticks < PASS_REACT[s->ai_level[t] < WP_AI_LEVELS ? s->ai_level[t] : 1];
         /* --- ball-winner --- */
+        int gk_ball = s->players[base].role == WP_ROLE_KEEPER && !seat_has(s, base) &&
+                      (s->players[base].ai_act == AI_GK_CLAIM || s->players[base].ai_act == AI_GK_SWEEP);
         if (us == 1) {
             pl->winner = b->owner >= 0 && s->players[b->owner].team == t ? b->owner : -1;
+        } else if (gk_ball) {
+            pl->winner = (int8_t)base;                    /* "keeper's ball!" (CP0.7): his defenders leave it to him */
         } else if (!reading) {
             int human_first = -1;
             for (int k = 0; k < n; k++) {

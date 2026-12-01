@@ -184,6 +184,21 @@ int contact_earliest(const SimState *s, int i, fx zlo, fx zhi, int tmax, fv2 *at
     return contact_reachable(s, i, zlo, zhi, tmax, 0, at, z);
 }
 
+/* how long player i needs to get within reach of `at` (s): the planner's reach model (CP0.7: the keeper's races) */
+fx contact_run_time(const SimState *s, int i, fv2 at) {
+    fx d = fx_max(fv2_len(fv2_sub(s->players[i].pos, at)) - T_CONTACT_PLAN_REACH, 0);
+    return fx_div(d, fx_mul(player_top_speed(s, i, 1), T_CONTACT_REACH_K)) + T_CONTACT_REACT;
+}
+
+/* a keeper's hands (CP0.7): his earliest reachable ring contact with the ball between T_GK_CLAIM_LOW and his claim top,
+ * only if that point is inside his own box (hands) - so attackers see him as a contester; -1 = none. keeper_contact
+ * with nearest = 1: of the reachable ticks, where it passes closest to him (where he claims it) */
+int keeper_earliest(const SimState *s, int i, int tmax, fv2 *at, fx *z) { return keeper_contact(s, i, tmax, 0, at, z); }
+int keeper_contact(const SimState *s, int i, int tmax, int nearest, fv2 *at, fx *z) {
+    int t = contact_reachable(s, i, T_GK_CLAIM_LOW, keeper_claim_top(s, i), tmax, nearest, at, z);
+    return t >= 0 && in_own_box(s, s->players[i].team, *at) && s->ball.no_hands != s->players[i].team + 1 ? t : -1;
+}
+
 /* ... nearest = 1: of those reachable ticks, the one where the ball passes closest to him (ties: the earliest) -
  * a ball played to him is met where it comes to him, not raced for */
 int contact_reachable(const SimState *s, int i, fx zlo, fx zhi, int tmax, int nearest, fv2 *at, fx *z) {

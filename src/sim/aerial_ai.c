@@ -125,9 +125,10 @@ int aerial_choose(const SimState *s, int i, AirChoice *out) {
     /* the opponents' earliest contact (any playable height); only as far as it can still matter */
     int t_opp = -1, horizon = (ta > tc ? ta : tc) + T_AIR_CONTEST_SLACK;
     for (int j = (1 - team) * n_side; j < (2 - team) * n_side; j++) {
-        if (s->players[j].role == WP_ROLE_KEEPER) continue;
         fv2 at; fx z;
-        int t = contact_earliest(s, j, 0, T_CB_JUMP, t_opp >= 0 ? t_opp - 1 : horizon, &at, &z);
+        int tm = t_opp >= 0 ? t_opp - 1 : horizon;
+        int t = s->players[j].role == WP_ROLE_KEEPER ? keeper_earliest(s, j, tm, &at, &z)   /* his hands, in his box (CP0.7) */
+                                                      : contact_earliest(s, j, 0, T_CB_JUMP, tm, &at, &z);
         if (t >= 0) t_opp = t;
     }
     ACand c[16];

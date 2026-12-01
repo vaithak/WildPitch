@@ -444,6 +444,7 @@ void brain_input(SimState *s, int i, WpSeatInput *out) {
     x.opp_goal = fv2_make(x.hl * x.sg, 0);
     int owner = b->owner == i;
     p->ai_hold = owner ? (uint8_t)(p->ai_hold < 255 ? p->ai_hold + 1 : 255) : 0;
+    if (owner && p->role == WP_ROLE_KEEPER && p->ai_act >= AI_GK_SHOT) p->ai_act = AI_NONE;   /* his own job is over */
 
     if (owner && restart_is_taker(s, i)) {               /* taking a set piece (D-029) */
         if (p->ai_hold < T_AI_RESTART_DELAY || p->action != WP_ACT_NONE) return;
@@ -525,6 +526,13 @@ void brain_input(SimState *s, int i, WpSeatInput *out) {
         sim_player_kick(s, i, &k);
         return;
     }
+    if (owner && p->role == WP_ROLE_KEEPER && !b->held && !in_own_box(s, x.team, p->pos) && !restart_is_taker(s, i) &&
+        p->ai_hold >= T_AI_FIRST_TOUCH && p->action == WP_ACT_NONE && nearest_opp(&x, b->pos) < T_GK_CLEAR_PRESS) {
+        int fwd = -1; fx fb = 0;                          /* a keeper's sweep outside his box, pressed: clear it long */
+        for (int j = x.team * s->n_per_side; j < (x.team + 1) * s->n_per_side; j++)   /* to the furthest-forward mate */
+            if (j != i && (fwd < 0 || s->players[j].pos.x * x.sg > fb)) { fwd = j; fb = s->players[j].pos.x * x.sg; }
+        if (fwd >= 0) { do_kick(s, i, WP_KICK_LOB, fwd, s->players[fwd].pos, 0); return; }
+    }
     {   /* keep the distance the restart needs - walk out of the zone (D-044) */
         fv2 lg;
         if (!owner && restart_legal_target(s, i, &lg)) {
@@ -560,7 +568,8 @@ void brain_input(SimState *s, int i, WpSeatInput *out) {
      * contact (aerial_ai.c: head it at the earliest point, or let it drop to his planned touch - first time or
      * control) and goes there. Defenders react to their pass first (LV_PASS_REACT), as below. */
     int react = s->pass_target >= 0 && s->players[s->pass_from].team != p->team && s->pass_ticks < LV_PASS_REACT[lv];
-    if (b->owner >= 0 || (b->z == 0 && b->vz == 0)) { p->ai_air = 0; p->ai_intent = 0; }
+    int gk_claims = s->players[x.team * s->n_per_side].ai_act == AI_GK_CLAIM;   /* "keeper's!" (CP0.7) */
+    if (b->owner >= 0 || (b->z == 0 && b->vz == 0) || gk_claims) { p->ai_air = 0; p->ai_intent = 0; }
     else if (!react && p->action == WP_ACT_NONE && !owner && p->z == 0) {
         /* the receiver and the team's ball-winner go to their contact; a bystander only heads a ball that comes to
          * him, on his decision beat (he doesn't leave his job to attack it) */

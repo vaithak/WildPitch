@@ -110,6 +110,8 @@ int main(void) {
             for (int j = 0; j < 14; j++) if (j != kp) s.players[j].pos = fv2_make(FX_INT(j * 2 - 14), FX(40.0));
             for (int t = 0; t < 30; t++) {                               /* let him settle on his line */
                 for (int j = 0; j < 14; j++) if (j != kp) s.players[j].pos = fv2_make(FX_INT(j * 2 - 14), FX(40.0));
+                /* CP0.7: the shooter stands by it (a free ball 11 m out with nobody near is one a keeper sweeps now) */
+                s.players[3].pos = fv2_make((s.pitch.length / 2) - FX(11.6), 0);
                 s.ball.pos = fv2_make((s.pitch.length / 2) - FX(11.0), 0); s.ball.vel = fv2_make(0, 0); s.ball.owner = -1;
                 step1(NOIN);
             }

@@ -38,7 +38,7 @@ static Approach ball_approach(const SimState *s, fv2 at) {
 }
 
 /* the ticks in the air a jump needs to lift the head by h (air_and_timers' own steps), capped at the apex */
-static int jump_ticks(fx h) {
+int header_jump_ticks(fx h) {
     fx z = 0, vz = WP_JUMP_VZ;
     for (int n = 1; n < 64; n++) {
         vz -= fx_mul(T_GRAVITY, WP_DT);
@@ -97,7 +97,7 @@ void header_step(SimState *s, int i) {
          * drift toward where it will be */
         fv2 head0 = fv2_add(p->pos, fv2_from_angle(p->facing, T_HEAD_FWD));
         Approach a = ball_approach(s, head0);
-        if (a.k + 1 <= jump_ticks(a.z - T_HEAD_Z) || p->action_timer > T_HEADER_WAIT_MAX) {
+        if (a.k + 1 <= header_jump_ticks(a.z - T_HEAD_Z) || p->action_timer > T_HEADER_WAIT_MAX) {
             p->vz = WP_JUMP_VZ;
             fx t = FX_INT(a.k) / WP_TICK_HZ;
             fv2 meet = fv2_sub(a.pos, fv2_from_angle(p->facing, T_HEAD_FWD));
@@ -282,7 +282,8 @@ int header_attack_point(const SimState *s, int i, fv2 *to, fx *speed) {
     int contested = 0, n = s->n_per_side;
     for (int j = (1 - p->team) * n; j < (2 - p->team) * n && !contested; j++) {
         fv2 at; fx z;
-        if (s->players[j].role != WP_ROLE_KEEPER && contact_earliest(s, j, 0, T_CB_JUMP, a.k + T_AIR_CONTEST_SLACK, &at, &z) >= 0)
+        if (s->players[j].role == WP_ROLE_KEEPER ? keeper_earliest(s, j, a.k + T_AIR_CONTEST_SLACK, &at, &z) >= 0   /* CP0.7 */
+                                                 : contact_earliest(s, j, 0, T_CB_JUMP, a.k + T_AIR_CONTEST_SLACK, &at, &z) >= 0)
             contested = 1;
     }
     if (!contested) return 0;

@@ -19,11 +19,13 @@ int main(void) {
     return TEST_DONE();
 }
 
-/* difficulty (D-028): EASY team 0 vs HARD team 1 in 7v7 - the hard side must come out clearly ahead */
+/* difficulty (D-028): EASY team 0 vs HARD team 1 in 7v7 - the hard side must come out clearly ahead. CP0.7: 24 matches
+ * (was 12): with keepers claiming crosses there are fewer goals and 12 x 3 min (~12 goals) flipped on noise (5-7; over
+ * 60 matches HARD leads 44-21) */
 static void run_levels(void) {
     static SimState s;
     long goals[2] = {0}, poss[2] = {0}, tackles[2] = {0};
-    for (int m = 0; m < 12; m++) {
+    for (int m = 0; m < 24; m++) {
         WpMatchConfig cfg = sim_config_7v7();
         cfg.ai_level[0] = WP_AI_EASY; cfg.ai_level[1] = WP_AI_HARD;
         cfg.stats_mode = WP_STATS_MIRRORED;                  /* same squads: only the level differs (D-028) */
@@ -45,7 +47,7 @@ static void run_levels(void) {
             if (s.events & WP_EV_TACKLE) tackles[s.players[s.ball.last_touch].team]++;
         }
     }
-    printf("EASY vs HARD (7v7, 12 x 3 min): goals %ld-%ld, possession %.0f%%-%.0f%%, tackles won %ld-%ld\n",
+    printf("EASY vs HARD (7v7, 24 x 3 min): goals %ld-%ld, possession %.0f%%-%.0f%%, tackles won %ld-%ld\n",
            goals[0], goals[1], 100.0 * (double)poss[0] / (double)(poss[0] + poss[1]),
            100.0 * (double)poss[1] / (double)(poss[0] + poss[1]), tackles[0], tackles[1]);
     CHECKF(goals[1] > goals[0] && poss[1] > poss[0], "HARD isn't stronger than EASY");

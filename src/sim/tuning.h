@@ -65,9 +65,9 @@
 #define T_AI_LANE_REACT    FX(0.30)   /* ... once he's reacted */
 #define T_AI_LANE_CAP      FX(4.0)    /* the feature is clamped to +-this (m) */
 #define T_AI_PRESSURE_M    FX(3.0)    /* an opponent closer than this to the carrier counts as pressure on a dribble */
-#define T_KEEPER_NARROW_D  FX(16.0)   /* an opponent carrying it this close: the keeper comes off his line ... */
-#define T_KEEPER_NARROW_K  FX(0.30)   /* ... to this share of the distance ... */
-#define T_KEEPER_NARROW_MAX FX(3.5)   /* ... at most this far out */
+#define T_KEEPER_NARROW_D  FX(0.20)   /* an opponent carrying it this close (x pitch length: 16 m on 80 m): the keeper ... */
+#define T_KEEPER_NARROW_K  FX(0.30)   /* ... comes at least this share of the distance off his line ... */
+#define T_KEEPER_NARROW_MAX FX(0.04375) /* ... capped at this (x length: 3.5 m on 80 m) - a floor under HOLD (CP0.7) */
 #define T_AI_SAVE_ENERGY   FX(0.55)   /* AI below this energy jogs unless the job is urgent (press/chase/cover) */
 #define T_AI_TIRED_RUN     FX(2.0)    /* ... and a run in behind costs this x (1 - energy) utility */
 /* match clock (D-036) */
@@ -459,29 +459,85 @@
 #define T_ROLL_SPEED       FX(10.0)   /* untargeted roll */
 #define T_PUNT_SPEED       FX(21.0)   /* keeper's punt from the hands ... */
 #define T_PUNT_VZ          FX(8.0)    /* ... and its loft */
-#define T_KEEPER_RUSH_V    FX(8.0)    /* he only comes out for loose balls slower than this (never to cut out a shot) */
 /* the AI keeper's decision (keeper_ai.c, CP0.7) */
-#define T_GK_DEPTH_K       FX(0.12)   /* HOLD: depth off the line = k x the ball's distance from the goal centre ... */
-#define T_GK_DEPTH_MIN     FX(0.6)    /* ... at least ... */
-#define T_GK_DEPTH_MAX     FX(3.0)    /* ... at most */
+/* HOLD (CP0.7 stage 2): on the bisector of the posts' angle, d = clamp(k db, MIN, d_max) (k, d_max: style) + LIFT x the
+ * possession fade; then at most the deepest outfield team-mate's depth - CONNECT; at least the narrowing floor
+ * (T_KEEPER_NARROW_*); at most the style's chip-safe cap while an opponent has it within CHIP_R. Lengths x pitch length. */
+#define T_GK_DEPTH_MIN     FX(0.0075) /* 0.6 m */
+#define T_GK_LIFT          FX(0.01625)/* 1.3 m higher while his team has the ball (WC 2022: 3.6-3.8 m, scaled), x his depth
+                                        * slope over Balanced's */
+#define T_GK_CONNECT       FX(0.05)   /* 4 m behind his deepest outfield team-mate at most */
+#define T_GK_CHIP_R        FX(0.375)  /* 30 m: an opponent on the ball this close caps his depth (GKP_CHIP_CAP) */
+#define T_GK_CORNER_D      FX(0.0125) /* a corner against him: goal centre, 1.0 m off the line */
+#define T_GK_SIX_D         FX(0.0525) /* the six-yard area: within 4.2 m (x 80) of his goal centre ... */
+#define T_GK_SIX_W         FX(0.0125) /* ... fading over 1 m across that distance (x 80) */
 #define T_GK_SHOT_VIN      FX(4.0)    /* SHOT: a loose ball coming toward his goal faster than this (m/s) ... */
 #define T_GK_SHOT_T        FX(1.5)    /* ... reaching his line within this (s) ... */
-#define T_GK_SHOT_WIDE     FX(1.0)    /* ... crossing it within this of a post */
+#define T_GK_SHOT_WIDE     FX(1.0)    /* ... crossing it within this of a post ... */
+#define T_GK_SHOT_OVER     FX(0.5)    /* ... and (in the air: its predicted path, CP0.7) under the bar + this */
 #define T_GK_SHUFFLE_WIDE  FX(0.5)    /* he shuffles to its line at most this far outside a post */
 #define T_GK_DIVE_WIDE     FX(0.3)    /* he dives only for a ball crossing within this of a post */
-#define T_GK_SWEEP_R       FX(7.0)    /* SWEEP: a loose ball this close to his goal centre (and slower than RUSH_V) */
+#define T_GK_SWEEP_NEAR    FX(0.0875) /* SWEEP: a ball within 7 m (x 80) of his goal, met in his box: his if he's first */
+#define T_GK_SWEEP_LOOK    FX(0.10)   /* ... races are run only for a ball within his range + 8 m (x 80) ... */
+#define T_GK_SWEEP_EVERY   4          /* ... every this many ticks until he has committed (both keepers on the same beat) */
+#define T_GK_SWEEP_DEF_SLACK FX(0.15) /* ... a team-mate earlier than this takes it (s) */
+#define T_GK_CLEAR_PRESS   FX(4.0)    /* on the ball outside his box with an opponent this close: a clearance */
 #define T_GK_STEER_K       FX(5.0)    /* he walks to his spot at min(sprint, this x the distance) m/s */
 #define T_GK_NO_MEET       FX(9.0)    /* "can't meet it" time (s) in the arrival race */
+/* CLAIM (CP0.7 stage 3): the race for a ball in the air into his box. Margins m = their run time to the contact point -
+ * his (s, capped +-MAX_MARGIN); contest = 1 - nearest attacker's distance / CROWD_R (>= 0);
+ * u = W_M (m_opp - M_claim - CROWD_K contest (1 + punch)) - W_Z max(0, zone - R_claim) - W_D max(0, -m_def - DEF_SLACK).
+ * One point = 0.1 s of margin = 1 m outside his zone. A candidate replaces HOLD when u > H; a committed claim is kept
+ * until he is beaten (m_opp < ABORT_M) before he leaves the ground. */
+#define T_GK_W_M           FX(10.0)
+#define T_GK_W_Z           FX(1.0)
+#define T_GK_W_D           FX(10.0)
+#define T_GK_W_R           FX(1.0)
+#define T_GK_H             FX(0.5)
+#define T_GK_MAX_MARGIN    FX(1.0)    /* margins are capped here (nobody can get there) */
+#define T_GK_CROWD_K       FX(0.10)   /* s of margin for an attacker on the contact point (x contest) */
+#define T_GK_CROWD_R       FX(2.0)
+#define T_GK_PATH_MIN      1          /* an attacker meeting it this many ticks before his hands could (on its way in) wins */
+#define T_GK_DEF_SLACK     FX(0.1)    /* a team-mate earlier than this takes it (s) */
+#define T_GK_ABORT_M       FX(-0.15)  /* beaten by this much before take-off: back to his line */
+#define T_GK_CLAIM_LOW     FX(0.3)    /* the claim band: the ball between this (below his chest: a gather) ... */
+#define T_GK_CLAIM_TOP     FX(2.90)   /* ... and this high (2.30 hands + 0.59 jump) x (1 + REACH_K k) */
+#define T_GK_REACH_K       FX(0.05)   /* KEEPING scales his claim reach (capability, never style) */
+#define T_GK_LOOK_T        60         /* opponents' / team-mates' arrival looked for up to this many ticks after his */
+/* the jump-catch / punch (keeper.c): a hands rectangle across him, FWD ahead, from HANDS_LOW to HANDS_Z above his feet,
+ * SIDE either side; the ball passing within HANDS_R of it (+ PUNCH_EXTRA for a punch) during JUMP_LIVE ticks */
+#define T_GK_HANDS_Z       FX(2.30)   /* standing, arms up */
+#define T_GK_HANDS_LOW     FX(1.20)
+#define T_GK_HANDS_FWD     FX(0.20)
+#define T_GK_HANDS_SIDE    FX(0.30)
+#define T_GK_HANDS_R       FX(0.35)
+#define T_GK_PUNCH_EXTRA   FX(0.15)
+#define T_GK_JUMP_LIVE     26         /* ticks the hands are live (a full jump is ~42 ticks in the air) */
+#define T_GK_JUMP_TICKS    56         /* the whole action, landing included */
+#define T_GK_STAND_T       5          /* a standing claim (ball below his hands' top) starts this many ticks before it */
+#define T_GK_TAKEOFF_MISS  FX(0.9)    /* he takes off only when the ball will pass this close (xy) to his hands ... */
+#define T_GK_STAND_MISS    FX(0.45)   /* ... a standing stretch (he is rooted for it): this close */
+#define T_GK_CATCH_REL     FX(18.0)   /* caught up to this 3-D relative speed, else punched */
+#define T_GK_PUNCH_V       FX(12.0)   /* punch: 12 m/s + K x the incoming relative speed ... */
+#define T_GK_PUNCH_K       FX(0.3)
+#define T_GK_PUNCH_VZ      FX(4.0)    /* ... up at this */
+#define T_GK_PUNCH_FRONT_DEG 60       /* from within this of straight out: two fists back out; else one fist on across */
+#define T_GK_PUNCH_ERR_DEG 25         /* a punch under pressure: readable error x the pressure (one RNG draw) ... */
+#define T_GK_PUNCH_PRESS_K FX(0.45)   /* ... and this much weaker (speed and loft) x the pressure */
+#define T_GK_FOUL_R        FX(0.55)   /* an opponent in the air this close to a keeper going for it in the air ... */
+#define T_GK_FOUL_V        FX(0.5)    /* ... closing on him faster than this (m/s): a foul on the keeper */
 /* keeper style parameters (style.c, CP0.7): each at style byte 0 / 50 (Balanced) / 100, piecewise linear between.
  * Lengths are fractions of the pitch length (x 80 m = the 7v7 metres in the comments); times in seconds. The presets
  * sit at ~15 (Line) and ~85 (Sweeper). Real anchors: reports/Goalkeeper sweeping and claiming.md. */
-#define T_GKS_DEPTH_K   {FX(0.05), FX(0.135), FX(0.24)}          /* resting depth slope on the ball's distance */
-#define T_GKS_DEPTH_MAX {FX(0.0375), FX(0.10), FX(0.175)}        /* ... capped at 3 / 8 / 14 m */
+#define T_GKS_DEPTH_K   {FX(0.05), FX(0.135), FX(0.22)}          /* resting depth slope on the ball's distance */
+#define T_GKS_DEPTH_MAX {FX(0.025), FX(0.10), FX(0.145)}         /* ... capped at 2 / 8 / 11.6 m */
 #define T_GKS_CHIP_CAP  {FX(0.0357), FX(0.0625), FX(0.0982)}     /* opponent on the ball within 30 m: at most 2.9 / 5 / 7.9 m */
-#define T_GKS_SWEEP_M   {FX(0.60), FX(0.25), FX(0.0)}            /* SWEEP: margin (s) he needs over every attacker */
-#define T_GKS_SWEEP_R   {FX(0.15), FX(0.25), FX(0.425)}          /* ... meet point at most 12 / 20 / 34 m off his line */
-#define T_GKS_CLAIM_M   {FX(0.40), FX(0.15), FX(0.05)}           /* CLAIM: margin (s) he needs over every attacker */
-#define T_GKS_CLAIM_R   {FX(0.04375), FX(0.08125), FX(0.11875)}  /* ... contact within 3.5 / 6.5 / 9.5 m of goal centre */
+#define T_GKS_SWEEP_M   {FX(0.90), FX(0.60), FX(0.45)}           /* SWEEP: margin (s) he needs over every attacker */
+#define T_GKS_SWEEP_R   {FX(0.15), FX(0.19), FX(0.26)}           /* ... meet point at most 12 / 15 / 21 m off his line */
+#define T_GKS_CLAIM_M   {FX(0.45), FX(-0.15), FX(-0.45)}         /* CLAIM: positional margin (s) he needs over every attacker */
+#define T_GKS_CLAIM_R   {FX(0.04375), FX(0.06875), FX(0.11875)}  /* ... contact within 3.5 / 5.5 / 9.5 m of goal centre */
+#define T_GKS_CLAIM_SIX {FX(0.0), FX(0.65), FX(0.85)}            /* ... minus this inside the six-yard area (FIFA TSG: keepers are
+                                                                    "very assertive" there) */
 #define T_GKS_PUNCH_D   {FX(0.6), FX(1.6), FX(3.0)}              /* he catches only with no opponent this close (m) */
 #define T_GKS_SET_D     {FX(0.025), FX(0.0525), FX(0.0875)}      /* 1v1 set depth 2.0 / 4.2 / 7.0 m */
 #define T_GKS_RUSH_M    {FX(0.40), FX(0.15), FX(0.0)}            /* RUSH: margin (s) he needs on a loose touch */

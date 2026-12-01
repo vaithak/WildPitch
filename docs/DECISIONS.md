@@ -937,3 +937,63 @@ keeper's card, no human rush button, realistic keeper fouls. Spec: reports/Goalk
 - **Game**: quick-match rows "Your keeper" / "Opponent keeper" (Line - Balanced - Sweeper - Commander; settings.cfg
   `keeper_home` / `keeper_away`, old files load as Balanced); the keeper's card reads "KEEPER <style> KEEP .. PAS ..
   PAC ..". The setup panel's row gap tightens for 11 rows.
+
+## D-060 — Keeper depth and claims: one race, a six-yard area he owns, defenders leave it to him (2026-12-01, CP0.7 stages 2-3)
+- **Depth (HOLD)**: d = clamp(k db, 0.6 m, d_max) + lift (1.3 m x poss_fade x slope / Balanced's) on the line from the
+  goal centre to the ball (D-035's geometry), at most the deepest outfield team-mate's depth - 4 m, at least the
+  narrowing floor min(0.3 db, 3.5 m) in front of a carrier within 16 m, at most the style's chip-safe cap with an
+  opponent on the ball within 30 m; corner against him: goal centre 1.0 m out. Every length a fraction of the pitch
+  length. Tried and dropped: the bisector of the posts' angle (+18% open-play goals for Line at 720 matches: the AI
+  shoots at the corner further from the keeper).
+- **The claim race (deviation from the report)**: in WildPitch every player can reach a lofted ball's drop point in time,
+  so the ring's "earliest contact" differs only by reach - his hands 0.3 m above a jumping head = 2-3 ticks, on 85% of
+  deliveries - and the report's M_claim 0.15 s never occurs. So: the ring race is the GATE (an attacker able to touch it
+  before his earliest hands contact - a near-post flick - wins; he claims only inside the window before any attacker can
+  touch it, at the point it comes nearest him); the MARGINS are positional (GRF: run times to the contact point by the
+  planner's reach model); the contest is continuous (the nearest attacker's distance / 2 m). Style thresholds
+  re-calibrated to that distribution: T_GKS_CLAIM_M {0.45, -0.15, -0.45} s, R_claim 3.5 / 5.5 / 9.5 m, and a six-yard
+  term T_GKS_CLAIM_SIX {0, 0.65, 0.85} s fading over 1 m at 4.2 m (FIFA TSG: keepers are "very assertive" there). AI
+  corners are stereotyped (the target runner set 0.9 m from a drop point ~4 m out), so claim shares are bimodal per
+  style; Balanced takes the six-yard corner.
+- **Execution**: WP_ACT_KEEPER_JUMP (keeper.c): a hands rectangle (0.6 m wide, 1.2 m .. 2.30 m x (1 + 0.05 KEEPING k)
+  above his feet, 0.2 m ahead, 0.35 m reach); a jump (vz 3.4, timed from the ring as headers are) when the ball comes to
+  him above his standing hands, a standing stretch when it comes within 0.45 m at 1.2-2.3 m; lower balls are gathered
+  as before. Catch (no opponent within the style's punch distance, rel. speed <= 18 m/s) or punch (two fists back out
+  when it comes from in front, one fist on across); under pressure a punch is weaker (x(1 - 0.45 p)) and carries one
+  readable error draw (25 deg x p). Committed claims are kept while the ball still comes to his spot; abort if beaten.
+- **The shot reflex reads the ring for a ball in the air**: a lob that drops short of the goal mouth is not a shot (he
+  used to dive at crosses).
+- **Contesters**: aerial_ai.c and header.c count the keeper (his hands, inside his box) - attackers attack a ball he
+  can claim. A committed CLAIM/SWEEP keeper is his team's ball-winner (team_plan.c): defenders don't go for it.
+- **Fouls (owner)**: an opponent in the air who runs into a keeper going for it (or holding it) in the air, without
+  having played the ball, is a foul on the keeper: free kick to his team (restart_foul).
+- Measured (480 matches, WP_STATS=1, both keepers the style; baseline 720: corners 23.9%, goals 0.422 / open 0.352):
+  Line - stop 16%, corner goals 20%, total 0.400 / open 0.342; Balanced - stop 47% (corners 66%), corner goals 9.8%,
+  total 0.348 / open 0.319; Sweeper 51% / 5.7% / 0.335 / 0.318; Commander 66% (corners 96%). Fouls on the keeper 1-3
+  per 480 matches. Human corner (corner_duel, 240): attackers first 34% / 30%, goals 5.4% / 7.1% (guard asks ~8%).
+  The cross stop% is far above the report's 2-12% band because AI deliveries concentrate in his six-yard area; total
+  goals under Balanced sit below the owner's ~0.37 floor - corner goals 3-5% and the floor cannot both hold with open
+  play at ~0.32-0.35 (owner's call; stage 6).
+- Tests: `test_keeper_depth`, `test_keeper_claim` (uncontested 20/20 caught, attacker first -> holds, AI-corner claim
+  order Line < Balanced < Commander, the foul on the keeper), `--check-kick-pose` covers the claim's hands (<= 0.65 m);
+  test_lob #6 re-gated (lobs the keeper didn't take, 55%); test_ai_rules' back-pass needed the sweep to step up to a
+  slow ball (it waited at the nearest point and the 2 s window ran out).
+
+## D-061 — Keeper sweeping: the meet race behind the back line, on his beat; clearances (2026-12-01, CP0.7 stage 4)
+- **SWEEP replaces the 7 m / 8 m/s rule**: a loose ball (not a team-mate's pass to a team-mate; not one in the air his
+  hands can claim - that is CLAIM's) whose meet point (meet_choose, stepping up to it: the earlier point) is behind his
+  deepest outfield team-mate or in his box. u = W_M (m_opp - M_sweep) - W_R max(0, depth - R_sweep) - W_D max(0, -m_def
+  - 0.15), margins = everyone's meet race. A ball within 7 m (x 80) of his goal met in his box needs only margin > 0 (the
+  old rule). Committed until beaten (m_opp < -0.15). Style: M_sweep {0.90, 0.60, 0.45} s, R_sweep 12 / 15 / 21 m (bytes
+  0 / 50 / 100), re-calibrated down from the report's {0.60, 0.25, 0.0} s / 12 / 20 / 34 m, which gave 2-3x the real
+  outside-box action rates.
+- **Cost**: the race (meet_choose for everyone) runs on a 4-tick beat (both keepers on the same tick: mirror-fair) until
+  he commits, only for a ball within his range + 8 m, and skips players whose bee-line lower bound can't matter.
+  bench_sim 11.7 vs 10.9 us/tick for the baseline commit built side by side (+7%).
+- **Outside his box** he has no hands: he takes it with his feet; pressed (an opponent within 4 m) he clears it long to
+  his furthest-forward team-mate (brain.c).
+- Tests: `test_keeper_sweep` (a through ball dying 11-13 m out behind a 20 m back line, a chaser 8 m behind it: Line 3,
+  Balanced 6, Sweeper 6 of 6 first; match action depth orders Line < Balanced < Sweeper). Test changes: test_ai_rules
+  #5's shooter stands by the ball while the keeper settles (a free ball 11 m out with nobody near is swept now);
+  test_clock counted half time by loop index (one tick short; exposed when stoppage is exactly the 1' minimum);
+  test_ai_match's EASY-vs-HARD sample doubled to 24 matches (fewer goals: 12 matches flipped 7-5 on noise, 60 give 21-44).

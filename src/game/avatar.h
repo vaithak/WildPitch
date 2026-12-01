@@ -89,6 +89,9 @@ void wp_avatar_stance_point(const WpAvatarPose *pose, const WpAvatarLook *look, 
                             float x, float y, float out[3]);
 
 /* Joint query for checks: world position of the instep (mid-foot; foot 0 = left, 1 = right) for a pose at (x, y). */
+/* between the two hands, world metres (CP0.7: the keeper's claim pose meets the ball) */
+void wp_avatar_hands_pos(const WpAvatarPose *pose, const WpAvatarLook *look, const WpAvatarStyle *style,
+                         float x, float y, float out[3]);
 void wp_avatar_toe_pos(const WpAvatarPose *pose, const WpAvatarLook *look, const WpAvatarStyle *style,
                        float x, float y, int foot, float out[3]);
 

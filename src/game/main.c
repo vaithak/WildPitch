@@ -365,6 +365,7 @@ static int check_kick_pose(void) {
             if (d > 0.16f) bad = 1;   /* ball radius 0.11 + a little */
         }
     if (wp_check_stance_pose()) { printf("FAIL: an aerial stance's limb is not at the ball on the contact tick\n"); bad = 1; }
+    if (wp_check_keeper_hands()) { printf("FAIL: the keeper's hands are not at the ball on the claim tick\n"); bad = 1; }
     printf(bad ? "FAIL: a kicking foot is not at the ball on the contact tick\n" : "OK\n");
     return bad;
 }

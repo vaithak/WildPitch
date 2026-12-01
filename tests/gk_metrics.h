@@ -270,8 +270,8 @@ static inline void gk_print(const GkStats *a, int mask) {
     double kmin = (double)a->ticks / 3600.0 * nk, mins = (double)a->ticks / 3600.0;
     long hs = 0; for (int k = 0; k < GK_DH_N; k++) hs += dh[k];
     printf("  depth by ball distance (<12 / 12-20 / 20-35 / >35 m): %.2f / %.2f / %.2f / %.2f m; at corners %.2f m (%ld)\n",
-           dn[0] ? ds[0] / dn[0] : 0, dn[1] ? ds[1] / dn[1] : 0, dn[2] ? ds[2] / dn[2] : 0, dn[3] ? ds[3] / dn[3] : 0,
-           cn ? cdp / cn : 0, cn);
+           dn[0] ? ds[0] / (double)dn[0] : 0, dn[1] ? ds[1] / (double)dn[1] : 0, dn[2] ? ds[2] / (double)dn[2] : 0,
+           dn[3] ? ds[3] / (double)dn[3] : 0, cn ? cdp / (double)cn : 0, cn);
     printf("  depth share <1 %.1f%%, 1-2 %.1f%%, 2-3 %.1f%%, 3-4 %.1f%%, 4-6 %.1f%%, 6-10 %.1f%%, >=10 %.1f%%; outside box %.2f%%\n",
            gk_pct(dh[0], hs), gk_pct(dh[1], hs), gk_pct(dh[2], hs), gk_pct(dh[3], hs), gk_pct(dh[4], hs), gk_pct(dh[5], hs),
            gk_pct(dh[6], hs), gk_pct(ob, pt));
@@ -279,14 +279,14 @@ static inline void gk_print(const GkStats *a, int mask) {
            " attackers %ld, nobody %ld; goal within 5 s %ld (%.1f%%)\n", cr, crc, cg, gk_pct(cg, cr), gk_pct(cgc, crc), cc,
            gk_pct(ccl, cg), cd, ca, cno, cgo, gk_pct(cgo, cr));
     printf("  keeper actions (not saves) %ld, mean depth %.1f m; outside the box %ld = %.2f per 90 keeper-min, %.3f per cross faced\n",
-           ac, ac ? adp / ac : 0, ao, kmin > 0 ? ao * 90.0 / kmin : 0, cr ? (double)ao / cr : 0);
+           ac, ac ? adp / (double)ac : 0, ao, kmin > 0 ? (double)ao * 90.0 / kmin : 0, cr ? (double)ao / (double)cr : 0);
     printf("  1v1s %ld: shots %ld, goals %ld, keeper touched %ld; won %.1f%%, not scored %.1f%%\n", ov, os, og, ot,
            gk_pct(ow, ov), gk_pct(ov - og, ov));
     printf("  keeper fouls %ld, fouls on the keeper %ld\n", gf, fg);
     if (mask == 3) {
         printf("  goals %ld = %.3f/min (open play %ld = %.3f/min); corners %ld, corner goals %ld = %.1f%%; shots %ld, long goals %ld"
-               " (%.2f per 100 shots); fouls %ld, penalties %ld\n", a->goals, a->goals / mins, a->goals - a->corner_goals,
-               (a->goals - a->corner_goals) / mins, a->corners, a->corner_goals, gk_pct(a->corner_goals, a->corners), a->shots,
+               " (%.2f per 100 shots); fouls %ld, penalties %ld\n", a->goals, (double)a->goals / mins, a->goals - a->corner_goals,
+               (double)(a->goals - a->corner_goals) / mins, a->corners, a->corner_goals, gk_pct(a->corner_goals, a->corners), a->shots,
                a->long_goals, gk_pct(a->long_goals, a->shots), a->fouls, a->pens);
     }
 }

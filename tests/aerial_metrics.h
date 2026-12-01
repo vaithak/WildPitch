@@ -24,7 +24,10 @@
  *  - AERIAL TURNOVER = a first aerial contact (any kind) by an outfield player of the team that did NOT make the kick.
  *  - HEADER GOAL = a goal whose last touch was a header shot (no other touch in between).
  *  - FIRST-TIME AIR STRIKE = a kick (not a header) by a player who did not own the ball the tick before, off a ball
- *           above the ground band (prev z > 0.25 m): volleys / half-volleys / volley passes / lay-offs. */
+ *           above the ground band (prev z > 0.25 m): volleys / half-volleys / volley passes / lay-offs.
+ * Added in CP0.7 stage 3 (do not change the definitions above):
+ *  - LOB TAKEN BY THE KEEPER = a LOB whose first winner / toucher (as LOB COMPLETED reads it) is the other team's
+ *           keeper (a claim, a punch, a gather) - lob completion on the deliveries he did not take excludes these. */
 #ifndef WP_AERIAL_METRICS_H
 #define WP_AERIAL_METRICS_H
 #include <stdio.h>
@@ -46,6 +49,7 @@ typedef struct {
     long lobrx_try, lobrx_ok;            /* lob receptions (<= 30 m, kicker's team first): controlled */
     long headers, header_shots, header_pass, header_pass_done;
     long turnovers, header_goals, air_strike_shot, air_strike_pass;
+    long lobs_keeper;                    /* CP0.7: lobs the other team's keeper took first */
 } AerialStats;
 
 typedef struct {
@@ -93,7 +97,11 @@ static inline void aerial_update(AerialStats *a, AerialTrack *t, const SimState 
     }
     /* pending lob / header pass: who gets it first */
     if (t->lob_from >= 0) {
-        if (who >= 0 && who != t->lob_from) {
+        int gk_touch = who < 0 && b->last_touch >= 0 && b->last_touch != t->lob_from &&
+                       s->players[b->last_touch].role == WP_ROLE_KEEPER && s->players[b->last_touch].team != t->lob_team;
+        if (gk_touch) { a->lobs_keeper++; a->lob_end[1]++; t->lob_from = -1; }   /* a punch / parry (CP0.7) */
+        else if (who >= 0 && who != t->lob_from) {
+            if (s->players[who].role == WP_ROLE_KEEPER && s->players[who].team != t->lob_team) a->lobs_keeper++;
             if (s->players[who].team == t->lob_team) {
                 a->lobs_done++; a->lob_dist_done[t->lob_bucket]++;
                 if (t->lob_cross) a->crosses_done++;
@@ -182,6 +190,8 @@ static inline void aerial_print(const AerialStats *a) {
     double mins = (double)a->ticks / 3600.0;
     static const char *bn[AB_N] = {"feet (<=0.55)", "body (<=1.45)", "head (>1.45) "};
     static const char *dn[AERIAL_DIST_N] = {"<10", "10-15", "15-20", "20-25", "25-30", "30-40", ">=40", "untargeted"};
+    printf("  lobs taken first by the other keeper %ld; completion on the rest %.0f%%\n", a->lobs_keeper,
+           aerial_pct(a->lobs_done, a->lobs - a->lobs_keeper));
     printf("  lobs %ld (%.2f/min) completed %ld (%.0f%%); crosses %ld (%.2f/min) completed %ld (%.0f%%)\n",
            a->lobs, (double)a->lobs / mins, a->lobs_done, aerial_pct(a->lobs_done, a->lobs),
            a->crosses, (double)a->crosses / mins, a->crosses_done, aerial_pct(a->crosses_done, a->crosses));

@@ -224,7 +224,10 @@ int main(void) {
     /* 6. AI lob completion (7v7, mirrored stats, 40 x 5 min): stage-0 baseline 70% (78/111; 69% = 309/447 over 80
      *    matches). D-058: was 20 matches gated at 69% - at the mean, so any change to the sim's sequence flipped it
      *    (the commit before D-058 measured 73% on these 20 but 67% on 40 and 68% / 69% on two samples of 80 -
-     *    tools/playtest/aerial.c). 40 matches (~215 lobs, noise ~3%), gate 66%. */
+     *    tools/playtest/aerial.c). 40 matches (~215 lobs, noise ~3%), gate 66%. CP0.7 stage 3: keepers claim crosses -
+     *    the gate is on the lobs the other keeper did not take first (aerial_metrics.h LOB TAKEN BY THE KEEPER), and
+     *    lower: he contests the rest too (attackers attack the ball early; he stands in the six-yard area), so on 480
+     *    matches completion on those is 61% (Balanced; Line 64%, baseline 65%). Gate 55% (~2 sd at 40 matches). */
     {
         AerialStats a; memset(&a, 0, sizeof a);
         for (int m = 0; m < 40; m++) {
@@ -250,7 +253,8 @@ int main(void) {
             }
         }
         aerial_print(&a);
-        CHECKF(a.lobs >= 120 && a.lobs_done * 100 >= a.lobs * 66, "AI lob completion %ld/%ld below the baseline", a.lobs_done, a.lobs);
+        CHECKF(a.lobs >= 120 && a.lobs_done * 100 >= (a.lobs - a.lobs_keeper) * 55, "AI lob completion %ld/%ld (keeper took %ld) below the baseline",
+               a.lobs_done, a.lobs, a.lobs_keeper);
         /* D-047: AI lobs <= 30 m whose first contact is our control attempt are controlled >= 80% (graded touches) */
         CHECKF(a.lobrx_try >= 30 && a.lobrx_ok * 100 >= a.lobrx_try * 80, "AI lob receptions controlled %ld/%ld", a.lobrx_ok, a.lobrx_try);
     }

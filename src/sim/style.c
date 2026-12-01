@@ -50,6 +50,7 @@ static const GkParam PARAM[GKP_N] = {
     [GKP_SWEEP_R]   = {WP_TEND_RANGE, 1, T_GKS_SWEEP_R},
     [GKP_CLAIM_M]   = {WP_TEND_CLAIM, 0, T_GKS_CLAIM_M},
     [GKP_CLAIM_R]   = {WP_TEND_CLAIM, 1, T_GKS_CLAIM_R},
+    [GKP_CLAIM_SIX] = {WP_TEND_CLAIM, 0, T_GKS_CLAIM_SIX},
     [GKP_PUNCH_D]   = {WP_TEND_PUNCH, 0, T_GKS_PUNCH_D},
     [GKP_SET_D]     = {WP_TEND_RUSH,  1, T_GKS_SET_D},
     [GKP_RUSH_M]    = {WP_TEND_RUSH,  0, T_GKS_RUSH_M},

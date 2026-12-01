@@ -35,12 +35,12 @@ int main(void) {
         int shown = mm * 60 + ss + ex;
         if (s.phase != WP_PHASE_HALFTIME && shown < prev_shown && !(s.half == 1 && prev_shown >= 2700 && shown == 2700)) mono = 0;
         prev_shown = shown;
-        if (s.phase == WP_PHASE_HALFTIME && ht_tick < 0) { ht_tick = (int)t; added1 = s.stoppage; }
+        if (s.phase == WP_PHASE_HALFTIME && ht_tick < 0) { ht_tick = (int)t + 1; added1 = s.stoppage; }   /* ticks stepped */
         if (ht_tick >= 0 && second_ko < 0 && s.half == 1) {
             second_ko = s.kickoff_team;
             red_keeper_side = s.players[0].pos.x > 0 ? 1 : -1;
         }
-        if (s.phase == WP_PHASE_FULLTIME) { ft_tick = (int)t; added2 = s.stoppage; }
+        if (s.phase == WP_PHASE_FULLTIME) { ft_tick = (int)t + 1; added2 = s.stoppage; }
     }
     int m1 = added1 / (int)(T_HALF_TICKS / 45), m2 = added2 / (int)(T_HALF_TICKS / 45);
     printf("half time at %.1f s (+%d'), full time at %.1f s (+%d'), 2nd-half kick-off by team %d, red keeper at %+d x\n",

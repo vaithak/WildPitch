@@ -14,6 +14,7 @@ const WpBall *contact_ring(const SimState *s, int t);      /* the predicted ball
 int  contact_earliest(const SimState *s, int i, fx zlo, fx zhi, int tmax, fv2 *at, fx *z);   /* D-051 */
 int  contact_reachable(const SimState *s, int i, fx zlo, fx zhi, int tmax, int nearest, fv2 *at, fx *z);
 fx   contact_pressure(const SimState *s, int team, fv2 at);   /* 1 = an opponent within 1.5 m .. 0 beyond 4 m */
+fx   contact_run_time(const SimState *s, int i, fv2 at);       /* s to get within reach of `at` (planner's model) */
 fx   contact_plan_difficulty(const SimState *s, int i);        /* his planned touch's difficulty, -1 = no plan */
 fv2  contact_stand_at(const SimState *s, int i);                /* where to stand for it (a little beyond the point) */
 /* aerial_ai.c (D-051): the AI's choice at a ball coming in the air (brain.c carries it out) */

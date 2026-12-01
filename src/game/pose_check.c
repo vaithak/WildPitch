@@ -111,3 +111,66 @@ int wp_check_stance_pose(void) {
     }
     return bad;
 }
+
+/* CP0.7: the keeper's claim - on the tick his hands take a cross (a catch in the air or at a standing stretch), the
+ * drawn hands (between them) are within 0.65 m of the ball (the sim's hands rectangle is 0.6 m wide, 0.35 m of reach
+ * around it: a point between the hands can't be closer for a ball taken at the rectangle's side). Team 1's
+ * keeper (index 7) defends +x; everyone else parked off the pitch every tick; lofted balls from the right wing. */
+int wp_check_keeper_hands(void) {
+    static SimState s, prev;
+    static const float drop_y[4] = {-1.0f, 0.0f, 1.0f, 2.0f};
+    int bad = 0, n = 0;
+    float worst = 0;
+    for (int k = 0; k < 8; k++) {
+        WpMatchConfig cfg = sim_config_7v7();
+        cfg.rules = 0;
+        cfg.stats_mode = WP_STATS_NEUTRAL;
+        sim_init(&s, &cfg);
+        for (int j = 0; j < WP_MAX_SEATS; j++) s.seat_player[j] = -1;
+        int gk = s.n_per_side;
+        s.players[gk].pos = fv2_make(FX(39.0), 0);
+        s.phase = WP_PHASE_PLAY;
+        s.restart_kind = 0;
+        fv2 from = fv2_make(FX(31.0), FX(15.0)), to = fv2_make(FX(37.0), (fx)(drop_y[k & 3] * 65536.0f));
+        fv2 d = fv2_sub(to, from);
+        s.ball.pos = from; s.ball.z = FX(0.2); s.ball.vz = FX(9.0);
+        s.ball.vel = fv2_scale(d, fx_div(k < 4 ? FX(7.0) : FX(14.0), fv2_len(d)));   /* slow: stretch, fast: jump */
+        if (k >= 4) s.ball.vz = FX(8.0);
+        s.ball.owner = -1; s.ball.last_touch = 3;
+        WpInput in;
+        memset(&in, 0, sizeof in);
+        int found = 0;
+        for (int t = 0; t < 200 && !found; t++) {
+            for (int i = 0; i < 2 * s.n_per_side; i++)
+                if (i != gk) { s.players[i].pos = fv2_make(FX(-30.0) + i * FX(2.5), FX(60.0)); s.players[i].vel = fv2_make(0, 0); }
+            prev = s;
+            sim_step(&s, &in);
+            const WpPlayer *p = &s.players[gk];
+            if (p->last_touch_kind == WP_LT_CLAIM && p->last_touch_tick == (uint16_t)(s.tick - 1)) {
+                found = 1;
+                WpAvatarLook look;
+                wp_avatar_make_look(&look, 1, gk, 1, true);
+                const WpPlayer *q = &prev.players[gk];
+                float px = tof(q->pos.x), py = tof(q->pos.y);
+                WpAvatarPose pose = {.facing = (float)q->facing * (6.2831853f / 65536.0f), .action = q->action,
+                                     .kick_foot = q->kick.foot, .kick_kind = q->kick.kind, .z = tof(q->z),
+                                     .kick_windup = (float)q->kick.windup / (float)WP_TICK_HZ,
+                                     .action_t = (float)q->action_timer / (float)WP_TICK_HZ};
+                float at[3];
+                wp_avatar_hands_pos(&pose, &look, &wp_avatar_styles[0], px, py, at);
+                float dx = at[0] - tof(prev.ball.pos.x), dy = at[1] - tof(prev.ball.pos.y), dz = at[2] - tof(prev.ball.z);
+                float dd = sqrtf(dx * dx + dy * dy + dz * dz);
+                if (getenv("WP_POSE_V")) printf("  claim drop y %+.1f: action %d t %.2f z %.2f hands %.2f %.2f %.2f ball %.2f %.2f %.2f -> %.3f m\n",
+                                                (double)drop_y[k & 3], q->action, (double)pose.action_t, (double)pose.z, (double)at[0],
+                                                (double)at[1], (double)at[2], (double)tof(prev.ball.pos.x), (double)tof(prev.ball.pos.y),
+                                                (double)tof(prev.ball.z), (double)dd);
+                if (q->action != WP_ACT_KEEPER_JUMP) { printf("keeper claim drop y %+.1f: caught without the claim action\n", (double)drop_y[k & 3]); bad = 1; }
+                if (dd > worst) worst = dd;
+                n++;
+            }
+        }
+        if (!found && getenv("WP_POSE_V")) printf("  claim drop y %+.1f: gathered / no claim\n", (double)drop_y[k & 3]);
+    }
+    printf("keeper claim: hands->ball %.3f m (worst of %d)\n", (double)worst, n);
+    return bad || n < 4 || worst > 0.65f;   /* (slow balls are gathered at the chest: the cradle pose) */
+}
