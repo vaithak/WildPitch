@@ -2,7 +2,7 @@
  * and open-play goals, fouls (tests/gk_metrics.h) plus lob completion (tests/aerial_metrics.h). Same match setup as
  * corners_match.c (seed = WP_SEED0 + m + 1, kick-off alternating, ball nudged, everyone nudged +-0.5 m after every
  * reset), split over `jobs` forked processes (results are identical for any job count).
- * usage: gk_audit [matches=240] [minutes=5] [jobs=8]   env: WP_STATS / WP_RULES / WP_SEED0, WP_GK_STYLE=a[,b] (stage 1+:
+ * usage: gk_audit [matches=240] [minutes=5] [jobs=8]   env: WP_STATS / WP_RULES / WP_SEED0, WP_FORMAT=5 (the game's 5v5), WP_GK_STYLE=a[,b] (stage 1+:
  *        line / balanced / sweeper / commander for team 0 [, team 1])
  * build: cc -std=c17 -O2 -Isrc -Itests -Itools/playtest tools/playtest/gk_audit.c build/libwp_sim.a -lm -o /tmp/gk */
 #include <stdio.h>
@@ -19,7 +19,7 @@ static void run_slice(int matches, int minutes, int jobs, int job, Res *r) {
     static SimState s;
     memset(r, 0, sizeof *r);
     for (int m = job; m < matches; m += jobs) {
-        WpMatchConfig cfg = sim_config_7v7();
+        WpMatchConfig cfg = getenv("WP_FORMAT") && atoi(getenv("WP_FORMAT")) == 5 ? sim_config_5v5() : sim_config_7v7();
         if (getenv("WP_STATS")) cfg.stats_mode = (uint8_t)atoi(getenv("WP_STATS"));
         if (getenv("WP_RULES")) cfg.rules = (uint8_t)atoi(getenv("WP_RULES"));
 #ifdef WP_GK_PRESET_N

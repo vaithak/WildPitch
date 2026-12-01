@@ -259,6 +259,8 @@ static void draw_gallery(Game *g, int w, int h) {
         {"header nod", -PI / 3, 0, 0, 0.58f, WP_ACT_JUMP_HEADER, 0.34f, false, 0, 0, 0, 0},
         {"keeper", -PI / 2, 0, 0, 0, 0, 0, true, 0, 0, 0, 0},       {"run side", 0, 5, PI / 3, 0, 0, 0, false, 0, 0, 0, 0},
         {"keeper dive", -PI / 2, 0, 0, 0.2f, WP_ACT_KEEPER_DIVE, 0.30f, true, 0, 0, 0, 0},
+        {"keeper claim", -PI / 2, 0, 0, 0.45f, WP_ACT_KEEPER_JUMP, 0.30f, true, 0, 0, 0, 0},       /* CP0.7 */
+        {"keeper smother", -PI / 6, 0, 0, 0, WP_ACT_KEEPER_SMOTHER, 0.30f, true, 0, 0, 0, 0},
         {"tackle", -PI / 6, 0, 0, 0, WP_ACT_TACKLE, 0.15f, false, 0, 0, 0, 0},
         {"chest", -PI / 3, 0, 0, 0, 0, 0, false, WP_LT_CHEST, 0.30f, 0.0f, 1.30f},
         {"thigh", -PI / 3, 0, 0, 0, 0, 0, false, WP_LT_THIGH, 0.35f, -0.10f, 0.95f},

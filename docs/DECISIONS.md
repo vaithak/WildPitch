@@ -1015,36 +1015,40 @@ keeper's card, no human rush button, realistic keeper fouls. Spec: reports/Goalk
   smother into the legs -> penalty; set depth Line < Balanced < Sweeper). Test changes: test_keeper_depth (a 10 m
   carrier with nobody goal-side is a 1v1 now: his set depth; the narrowing floor checked with defenders goal-side),
   test_keeper_sweep (orders SWEEP commitments; action depth mixes in sets and smothers), test_ai_match's 5v5 sanity
-  floor 0.15 -> 0.08 goals/min (the 40 m regression pitch scores ~0.15-0.2 with these keepers, was 0.33).
+  floor 0.15 -> 0.08 goals/min (correction: that run is the game's 60 m 5v5, sim_config_5v5 - see D-063 for its goal
+  figures).
 
-## D-063 — CP0.7 calibration and the goal budget the owner has to settle (2026-12-01, CP0.7 stage 6)
+## D-063 — CP0.7 calibration and the goal budget (2026-12-01, CP0.7 stage 6)
 - Calibrated: Balanced rush margin 0.15 -> 0.08 s (T_GKS_RUSH_M {0.40, 0.08, 0.0}); HOLD's spot computed in
-  attack-direction coordinates (both teams round alike). Commander kept: it is the only preset that changes nothing but
-  claiming, and it shows the axis (corners 94% claimed).
-- **Final (720 x 5 min AI vs AI, WP_STATS=1 WP_RULES=3, both keepers the style; baseline b2e97f3 in brackets)**:
+  attack-direction coordinates; **Balanced's six-yard term 0.65 -> 0.50** (T_GKS_CLAIM_SIX {0, 0.50, 0.85}) so the
+  default keeper meets the owner's binding total-goals floor (~0.37) - the corner figure was the soft target ("record
+  what you reach honestly"). Commander kept: it changes nothing but claiming and shows that axis.
+- **Final (720 x 5 min AI vs AI, WP_STATS=1 WP_RULES=3, both keepers the style; baseline b2e97f3 in brackets)**.
+  Balanced / Sweeper with the shipped six-yard term; Line / Commander from the run just before it (their claim byte
+  maps the term to 0.08 / 0.78 vs 0.10 / 0.81 then: Line's claim share is unchanged in kind, Commander's ~94%):
 
 | | Line | Balanced | Sweeper | Commander |
 |---|---|---|---|---|
-| Cross stop % (all / corners) | 15.6 / 22 | 44.5 / 65 | 51.6 / 78 | 62.9 / 94 [0 / 0] |
-| Corner goals (5 s) | 19.8% | 8.7% | 4.4% | 1.5% [23.9%] |
-| Outside-box actions per 90 / per cross | 0.17 / 0.016 | 0.64 / 0.055 | 2.17 / 0.196 | 0.66 / 0.058 [0] |
-| 1v1 won (touched, no goal) | 23.6% | 26.2% | 29.6% | 26.1% [21.0%] |
+| Cross stop % (all / corners) | 15.6 / 22 | 22.2 / 28 | 31.4 / 45 | 62.9 / 94 [0 / 0] |
+| Corner goals (5 s) | 19.8% | 18.9% | 14.4% | 1.5% [23.9%] |
+| Outside-box actions per 90 / per cross | 0.17 / 0.016 | 0.74 / 0.065 | 2.09 / 0.189 | 0.66 / 0.058 [0] |
+| 1v1 won (touched, no goal) | 23.6% | 26.1% | 29.4% | 26.1% [21.0%] |
 | Depth > 35 m | 3.75 m | 7.23 m | 9.96 m | 7.22 m [2.87] |
-| Goals / min total, open play | 0.388, 0.332 | 0.344, 0.319 | 0.339, 0.326 | 0.319, 0.314 [0.422, 0.352] |
-| Lob completion (not keeper-taken) | 64% | 61% | 60% | 61% [65%] |
-| Smothers / keeper fouls / fouls on him | 13 / 2 / 0 | 29 / 1 / 0 | 66 / 4 / 5 | 28 / 2 / 0 |
+| Goals / min total, open play | 0.388, 0.332 | 0.378, 0.326 | 0.369, 0.328 | 0.319, 0.314 [0.422, 0.352] |
+| Lob completion overall / not keeper-taken | - / 64% | 61% / 65% | 58% / 63% | - / 61% [65%] |
 
-- **Open for the owner**: open-play goals are within +-15% for every style (-6 to -11%), but the total-goals floor (~0.37)
-  holds only for Line: a keeper who claims the AI's six-yard corners (Balanced and up) takes ~0.06 goals/min of corner
-  goals away, and nothing in open play makes it back. Corners 3-5% (Sweeper / Commander) and the floor can't both hold
-  with today's open play (~0.32-0.35). Options: (a) accept ~0.34/min with Balanced (corners ~9%); (b) make Balanced
-  leave the contested six-yard corner (T_GKS_CLAIM_SIX Balanced 0.65 -> ~0.5: corners ~19%, total ~0.39); (c) add
-  attack elsewhere (AI corner variety, header conversion). Default shipped: (a).
-- The cross stop % is far above the report's 2-12% band: the AI's deliveries drop in the keeper's six-yard area (the
-  corner target is the man nearest goal), where a claiming keeper takes most of them. Real per-zone claim rates are not
-  published; the band is over all crosses.
-- Human corners (corner_duel, 240, Balanced): attackers head first 37% / 31% (guard >= 30%: ok), goals 7.1% / 7.5%
-  (guard ~8%: just under) - near-post deliveries now meet the keeper; the penalty-spot one is outside his zone.
-- Mirror: tools/playtest/mirror.c diverges at tick 35 (was 124) by 1 cm, same actions: shared steering arithmetic
-  rounding, exercised because keepers now move from kick-off; test_ai_match with both keepers Sweeper (mirrored) passes
-  its possession / shot-difference gates (added as a third run).
+- With the stronger six-yard term (0.65, the stage-5 commit): Balanced corners 8.7%, stop 44.5%, total 0.344 (below
+  the floor), human-corner goals 7.1 / 7.5%. That is the owner's alternative: realistic corners cost ~0.035 goals/min.
+- The game's 5v5 (sim_config_5v5, 60 m; 480 x 5 min, Balanced at the stage-5 commit): goals 0.396 -> 0.309 /min, open
+  play 0.305 -> 0.242 (-21%, outside the +-15% budget), corners 34% -> 29%; Line and Sweeper alike (0.24 / 0.26 open
+  play) - shared machinery, already at the stages 2-4 commit (0.220), not a style threshold. Not fixed: owner's call.
+- The cross stop % stays above the report's 2-12% band for Sweeper / Commander: the AI's deliveries drop in the
+  keeper's six-yard area (the corner target is the man nearest goal).
+- Human corners (corner_duel, 240, Balanced shipped): attackers head first 37.5% / 34% (guard >= 30%: ok), goals 7.5% /
+  8.75% (guard ~8%: ok on the late press, just under on the early one).
+- Per-team styles (OWN stats, line,sweeper and sweeper,line, 240 each): each team's keeper shows his own profile (depth
+  > 35 m 3.75 vs 9.96 m, outside-box 0.15 vs 1.5-1.8 per 90, claims 17 vs 33%), swapped with the teams.
+- Mirror: tools/playtest/mirror.c diverges at tick 35 (was 124) by 1 cm on the keeper, same actions; computing HOLD in
+  attack-direction coordinates didn't move it; the cause is not isolated (likely shared steering rounding exercised by
+  keepers that now move from kick-off - untested). test_ai_match with both keepers Sweeper (mirrored) passes its
+  possession / shot-difference gates (added as a third run).

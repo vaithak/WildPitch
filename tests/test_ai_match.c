@@ -119,7 +119,8 @@ static int run_format(int seven, int matches, int gk_style) {
            tackles[0], tackles[1], 100.0 * (double)poss[0] / (double)(poss[0] + poss[1]), 100.0 * (double)poss[1] / (double)(poss[0] + poss[1]), stuck,
            gk_style);
     /* sanity band, not a target: 36 min samples carry +-~3 goals of Poisson noise (5v5 ~0.25-0.4/min in CP0.3e). CP0.7:
-     * keepers who claim, sweep and set in 1v1s cut the 40 m regression pitch's rate to ~0.15-0.2/min: floor 0.08 */
+     * keepers who claim, sweep and set in 1v1s cut the game's 5v5 (60 m, sim_config_5v5) from 0.40 to ~0.31 goals/min
+     * over 480 x 5 min (open play 0.305 -> 0.24, D-063); 12 x 3 min samples land at 0.14-0.22: floor 0.08 */
     CHECKF((double)G / mins > 0.08 && (double)G / mins < 2.0, "goal rate %.2f/min", (double)G / mins);
     CHECKF((double)S / mins > 0.5, "shot rate %.2f/min", (double)S / mins);   /* restarts + their walk-in transitions take clock time (D-029/D-044) */
     CHECKF(D * 100 > P * 50, "only %ld/%ld passes arrive", D, P);

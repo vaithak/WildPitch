@@ -104,11 +104,13 @@ static inline void gk_update(GkStats *a, GkTrack *t, const SimState *s) {
         a->depth_hist[d][hk]++;
     }
     /* ---- smothers (stage 5) ---- */
+#ifdef WP_GK_PRESET_N                                    /* (CP0.7 sims: harnesses also build against older ones) */
     for (int d = 0; d < 2; d++) {
         const WpPlayer *g = &s->players[gk_index(s, d)];
         if (g->action == WP_ACT_KEEPER_SMOTHER && g->action_timer == 1) { a->smothers[d]++; t->sm_left[d] = 10; }
         else if (t->sm_left[d] > 0 && --t->sm_left[d] == 0 && (lt == gk_index(s, d) || b->owner == gk_index(s, d))) a->smother_won[d]++;
     }
+#endif
     /* ---- shots / kicks ---- */
     if (t->shot_left > 0) t->shot_left--;
     if (kick && lt >= 0) {

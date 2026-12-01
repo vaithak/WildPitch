@@ -40,8 +40,10 @@ src/sim/                DETERMINISTIC CORE — no SDL, no floats, no libm, no ma
   brain.c               INSTINCT AI (D-023): candidates x feature utility -> input/kick/tackle for every non-seat player
   brain_internal.h      the instinct AI's action ids (WpPlayer.ai_act; hashed: append only), shared with keeper_ai.c
   keeper_ai.c           the AI keeper's decision (CP0.7, D-059): SHOT reflex + HOLD / SWEEP (... CLAIM / SET / RUSH)
-                        candidates x utility, read from his style; brain.c calls it for a keeper off the ball
-  keeper.c              keeper actions' physics: the dive (catch / parry along the outstretched body)
+                        candidates x utility (SET / RUSH in 1v1s), read from his style; brain.c calls it for a keeper off the ball
+  keeper.c              keeper actions' physics: the dive (catch / parry), the claim jump (catch / punch, fouls on him
+                        in the air), the smother (gather / block, the foul into the carrier's legs)
+  style.c               tendencies (CP0.7, D-059): the per-player table, keeper presets, byte -> parameter mapping
   team_plan.c           per-team roles each tick (D-030): ball-winner (hysteresis), cover, capped markers, rest
                         defence, near-support, runner -> SimState.plan[2]; read by brain.c
   formation.c           ball-dependent formation blocks in/out of possession, blended by poss_fade -> shape_spot()

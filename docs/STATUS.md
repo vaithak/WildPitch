@@ -42,10 +42,11 @@ bench_sim 10.6 us/tick on this machine (best of 3).
 - **Stage 5 (1v1): done, goldens changed on purpose** (D-062; 5v5 8f25f3d69b74035b, 7v7 b09f83243e463d5a unchanged). SET (set
   depth by style, block stance), RUSH + SMOTHER (`WP_ACT_KEEPER_SMOTHER`), the smother foul -> penalty via D-040. 240
   matches Balanced / Sweeper: smothers 8 / 37, 1v1 won 26 / 33%.
-- **Stage 6 (calibration): done** (D-063; goldens 5v5 043e89039d59b2ec, 7v7 3f8796646c44ccb9). Final table in D-063.
-  bench_sim +4% (11.9 vs 11.4 us/tick, baseline commit built side by side). **CP0.7 done - awaiting the owner's
-  playtest and his call on the goal budget** (D-063: total goals 0.344/min with Balanced vs his ~0.37 floor; corners
-  8.7%; open play -9%). Human-corner guard: attackers first 37 / 31%, goals 7.1 / 7.5%.
+- **Stage 6 (calibration): done** (D-063; goldens 5v5 043e89039d59b2ec, 7v7 3f8796646c44ccb9). Balanced's six-yard term
+  softened so the default meets the goal floor: 720 matches Balanced - goals 0.378 / open 0.326 per min, corner goals
+  18.9%, cross stop 22%, 1v1 won 26%, outside-box 0.74 per 90. Full table and the stronger alternative (corners 8.7%,
+  total 0.344) in D-063. Game 5v5: open-play goals -21% (owner's call). bench_sim +4%. Gallery shows the claim and
+  smother poses. **CP0.7 done - awaiting the owner's playtest.**
 
 ### Playtest guide (CP0.7, keepers)
 1. Quick match -> "Your keeper" / "Opponent keeper": Line / Balanced / Sweeper / Commander (Left/Right). The keeper's

@@ -564,7 +564,7 @@
 #define T_GKS_SWEEP_R   {FX(0.15), FX(0.19), FX(0.26)}           /* ... meet point at most 12 / 15 / 21 m off his line */
 #define T_GKS_CLAIM_M   {FX(0.45), FX(-0.15), FX(-0.45)}         /* CLAIM: positional margin (s) he needs over every attacker */
 #define T_GKS_CLAIM_R   {FX(0.04375), FX(0.06875), FX(0.11875)}  /* ... contact within 3.5 / 5.5 / 9.5 m of goal centre */
-#define T_GKS_CLAIM_SIX {FX(0.0), FX(0.65), FX(0.85)}            /* ... minus this inside the six-yard area (FIFA TSG: keepers are
+#define T_GKS_CLAIM_SIX {FX(0.0), FX(0.50), FX(0.85)}            /* ... minus this inside the six-yard area (FIFA TSG: keepers are
                                                                     "very assertive" there) */
 #define T_GKS_PUNCH_D   {FX(0.6), FX(1.6), FX(3.0)}              /* he catches only with no opponent this close (m) */
 #define T_GKS_SET_D     {FX(0.025), FX(0.0525), FX(0.0875)}      /* 1v1 set depth 2.0 / 4.2 / 7.0 m */
