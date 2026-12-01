@@ -1,7 +1,8 @@
 /* CP0.7 stage 2 (D-060): the keeper's resting depth by style. Scripted: the ball held still at a distance straight out
  * from his goal (loose, nobody near; test-side resets each tick) - he settles at clamp(k db, 0.6 m, d_max), ordered
  * Line < Balanced < Sweeper; his back line 9 m out connects him (<= 5 m); a carrier 10 m out puts a floor under him
- * (the D-035 narrowing) and a carrier 25 m out caps him (chip-safe). Matches (AI vs AI, 7v7, 6 x 5 min per style):
+ * (the D-035 narrowing; with nobody goal-side it is a 1v1: his SET depth, D-062) and a carrier 25 m out caps him
+ * (chip-safe). Matches (AI vs AI, 7v7, 6 x 5 min per style):
  * at corner kicks he stands 0.8-1.6 m off his line; with the ball beyond 35 m his mean depth sits in the report's band
  * (Line 2.5-4, Balanced 5.5-8, Sweeper 8.5-11 m). */
 #include <stdio.h>
@@ -68,9 +69,15 @@ int main(void) {
     }
     /* 3. a carrier 10 m out: at least min(0.3 x 10, 3.5) = 3 m (Line); 25 m out: Sweeper capped by his chip-safe cap */
     {
-        fx got = settle(WP_GK_LINE, FX(10.0), FX(30.0), 1, 0);
-        printf("Line, carrier 10 m out: depth %.2f m\n", tod(got));
-        CHECKF(got > FX(2.75) && got < FX(3.3), "carrier 10 m: %.2f", tod(got));
+        fx got = settle(WP_GK_LINE, FX(10.0), FX(30.0), 1, 0);   /* (no defender goal-side: a 1v1 - his SET depth, D-062) */
+        uint8_t lb[WP_TEND_N];
+        sim_gk_preset_bytes(WP_GK_LINE, lb);
+        fx setd = fx_min(gk_param_at(GKP_SET_D, lb[WP_TEND_RUSH], L), FX(5.0));
+        printf("Line, carrier 10 m out (1v1): depth %.2f m (set depth %.2f)\n", tod(got), tod(setd));
+        CHECKF(fx_abs(got - setd) < FX(0.3), "carrier 10 m: %.2f", tod(got));
+        got = settle(WP_GK_LINE, FX(10.0), FX(4.0), 1, 0);       /* defenders goal-side 4 m out: the D-035 narrowing floor */
+        printf("Line, carrier 10 m out, defenders goal-side: depth %.2f m\n", tod(got));
+        CHECKF(got > FX(2.0) && got < FX(3.3), "carrier 10 m covered: %.2f", tod(got));
         uint8_t by[WP_TEND_N];
         sim_gk_preset_bytes(WP_GK_SWEEPER, by);
         fx cap = gk_param_at(GKP_CHIP_CAP, by[WP_TEND_DEPTH], L);

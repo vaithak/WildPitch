@@ -7,7 +7,9 @@
  *    from HANDS_LOW to HANDS_Z (x his reach) above his feet. A ball passing within T_GK_HANDS_R of it while live is
  *    caught (he chose to catch and it is slow enough) or punched: two fists back out from goal when it comes from in
  *    front, one fist on across otherwise, with a readable error under pressure (one RNG draw). Inside his box only. An
- *    opponent who jumps into him while he goes for it is a foul on the keeper (free kick, D-040's path). */
+ *    opponent who jumps into him while he goes for it is a foul on the keeper (free kick, D-040's path).
+ *  - SMOTHER (CP0.7 1v1): a forward dive at the ball; his body a segment out from his feet: the ball first - gathered
+ *    (in his box, low and slow enough) or blocked; the carrier first - a foul, a penalty in his box. */
 #include "sim/sim_internal.h"
 
 void keeper_dive_start(SimState *s, int i, int side) {
@@ -119,10 +121,79 @@ static void jump_step(SimState *s, int i, const WpInput *in) {
     offside_on_kick(s, i);
 }
 
+void keeper_smother_start(SimState *s, int i, fv2 at) {
+    WpPlayer *p = &s->players[i];
+    fv2 d = fv2_sub(at, p->pos);
+    if (fv2_len(d) < FX(0.05)) d = fv2_from_angle(p->facing, FX_ONE);
+    p->action = WP_ACT_KEEPER_SMOTHER;
+    p->action_timer = 0;
+    p->kick.done = 0;
+    p->facing = fx_atan2(d.y, d.x);
+    p->vel = fv2_scale(fv2_norm(d), T_GK_SMOTHER_V);
+}
+
+/* the smother: his body a segment forward from his feet; the carrier's legs before the ball = a foul (D-040's path) */
+static void smother_step(SimState *s, int i, const WpInput *in) {
+    WpPlayer *p = &s->players[i];
+    WpBall *b = &s->ball;
+    if (p->kick.done || s->phase != WP_PHASE_PLAY) return;
+    if (p->action_timer > T_GK_SMOTHER_LIVE) { p->kick.done = 1; return; }
+    fv2 dir = fv2_from_angle(p->facing, FX_ONE);
+    fx len = fx_mul(T_GK_SMOTHER_LEN, fx_min(FX_INT(p->action_timer + 1) / T_GK_SMOTHER_EXT, FX_ONE));
+    fx ball_d = -1;
+    if (b->z <= WP_BAND_BODY_MAX && (b->owner < 0 || s->players[b->owner].team != p->team)) {
+        fv2 r = fv2_sub(b->pos, p->pos);
+        fx u = fx_clamp(fv2_dot(r, dir), 0, len);
+        ball_d = fv2_len(fv2_sub(r, fv2_scale(dir, u)));
+    }
+    if (ball_d >= 0 && ball_d <= T_GK_SMOTHER_HANDS) {   /* the ball first */
+        p->kick.done = 1;
+        int carrier = b->owner;
+        if (carrier >= 0) s->players[carrier].touch_cooldown = T_TACKLE_STUN;
+        b->owner = -1;
+        b->last_touch = (int8_t)i;
+        fx rs = fv2_len(fv2_sub(b->vel, p->vel));
+        contact_mark(s, i, WP_LT_SMOTHER);
+        s->events |= WP_EV_TOUCH;
+        if (b->z <= WP_BAND_FEET_MAX && rs <= T_GK_SMOTHER_CATCH && keeper_hands(s, i)) {   /* gathered in */
+            b->no_hands = 0;
+            b->owner = (int8_t)i;
+            ball_to_hands(s, i);
+            b->held_ticks = 0;
+            p->touch_cooldown = 0;
+            seats_on_gain(s, i, in);
+            return;
+        }
+        fv2 n = fv2_norm(fv2_sub(b->pos, p->pos));        /* blocked: off his body */
+        fv2 rel = fv2_sub(b->vel, p->vel);
+        fx vn = fv2_dot(rel, n);
+        if (vn < 0) rel = fv2_sub(rel, fv2_scale(n, fx_mul(vn, FX_ONE + T_GK_SMOTHER_REST)));
+        b->vel = fv2_add(rel, fv2_scale(p->vel, FX(0.3)));
+        b->no_hands = 0;
+        s->events |= WP_EV_BODY;
+        return;
+    }
+    if (!(s->rules & WP_RULE_FOULS)) return;
+    for (int j = (1 - p->team) * s->n_per_side; j < (2 - p->team) * s->n_per_side; j++) {   /* the man first */
+        const WpPlayer *q = &s->players[j];
+        if (q->z > 0) continue;
+        fv2 r = fv2_sub(q->pos, p->pos);
+        fx u = fx_clamp(fv2_dot(r, dir), 0, len);
+        if (fv2_len(fv2_sub(r, fv2_scale(dir, u))) > T_GK_SMOTHER_FOUL) continue;
+        p->kick.done = 1;
+        if (b->owner >= 0 && s->players[b->owner].team != p->team) {   /* they still have it: play on */
+            s->adv_ticks = T_ADVANTAGE_TICKS; s->adv_team = (uint8_t)(1 - p->team); s->adv_spot = q->pos;
+            s->events |= WP_EV_FOUL;
+        } else restart_foul(s, 1 - p->team, q->pos, 0);   /* a penalty in his box */
+        return;
+    }
+}
+
 void keeper_step(SimState *s, int i, const WpInput *in) {
     WpPlayer *p = &s->players[i];
     WpBall *b = &s->ball;
     if (p->action == WP_ACT_KEEPER_JUMP) { jump_step(s, i, in); return; }
+    if (p->action == WP_ACT_KEEPER_SMOTHER) { smother_step(s, i, in); return; }
     if (p->action != WP_ACT_KEEPER_DIVE || p->kick.done || s->phase != WP_PHASE_PLAY) return;
     if (p->action_timer > T_DIVE_LIVE) { p->kick.done = 1; return; }   /* landed: no more saves from this dive */
     if (b->owner >= 0 || b->z > T_DIVE_TOP) return;

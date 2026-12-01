@@ -121,7 +121,8 @@ int  restart_is_taker(const SimState *s, int i);
 void keeper_ai(SimState *s, int i, WpSeatInput *out);
 /* keeper.c */
 void keeper_dive_start(SimState *s, int i, int side);
-void keeper_jump_start(SimState *s, int i, int catch_it, int jump);   /* CP0.7 claim: 1 = catch, 0 = punch; jump or stand */
+void keeper_jump_start(SimState *s, int i, int catch_it, int jump);
+void keeper_smother_start(SimState *s, int i, fv2 at);   /* CP0.7 1v1: a forward dive at `at` */   /* CP0.7 claim: 1 = catch, 0 = punch; jump or stand */
 fx   keeper_reach_k(const SimState *s, int i);      /* 1 + T_GK_REACH_K x KEEPING's k (his reach; capability) */
 fx   keeper_claim_top(const SimState *s, int i);    /* the highest ball his hands can claim */
 int  keeper_contact(const SimState *s, int i, int tmax, int nearest, fv2 *at, fx *z);   /* ... or the nearest point */

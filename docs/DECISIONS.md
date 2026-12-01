@@ -997,3 +997,22 @@ keeper's card, no human rush button, realistic keeper fouls. Spec: reports/Goalk
   #5's shooter stands by the ball while the keeper settles (a free ball 11 m out with nobody near is swept now);
   test_clock counted half time by loop index (one tick short; exposed when stoppage is exactly the 1' minimum);
   test_ai_match's EASY-vs-HARD sample doubled to 24 matches (fewer goals: 12 matches flipped 7-5 on noise, 60 give 21-44).
+
+## D-062 — 1v1s: set, block stance, rush, smother; the smother foul (2026-12-01, CP0.7 stage 5)
+- **1v1** = an opponent's outfield carrier within 25 m (x 80) of goal with no outfield defender nearer that goal.
+  **SET** (utility 1, replaces HOLD): on the line to the carrier at min(style set depth 2.0 / 4.2 / 7.0 m, half the
+  distance); sprint until 6 m from him, then at most T_KEEPER_SHUFFLE; within 5 m the **block stance** (speed <= 2 m/s,
+  body radius 0.55 m for balls <= 1.0 m - ball.c). The shot reflex still runs first.
+- **RUSH**: the carrier's ball > 0.9 m from his feet (a heavy touch): u = 1 + W_M (m - M_rush)(1 - 0.7 second), m = the
+  meet race (the carrier's meet time - his), second = another attacker within 12 m of goal with no defender within 2 m
+  (GRF's square-pass damping); committed until beaten; within 2 m of the ball **SMOTHER** (WP_ACT_KEEPER_SMOTHER,
+  keeper.c): a forward dive, body a 1.6 m segment (out over 8 ticks, live 18, down 50); the ball first - gathered (his
+  box, feet band, rel <= 10 m/s) or blocked (restitution 0.3); the carrier's legs first - a foul through D-040's path
+  (advantage while they keep it, else restart_foul: a penalty in his box). A rushing keeper is his team's ball-winner.
+- RUSH_SEP 0.9 m (1.2 gave 2-3 smothers per 240 matches: AI carriers shoot early and keep it close).
+- Measured (240 matches, Balanced / Sweeper): smothers 8 / 37 (won 7 / 30), keeper fouls 0 / 1, 1v1 won 26 / 33%
+  (baseline 21%). Tests: `test_keeper_1v1` (close control -> set, no early dive; heavy touch -> rush + smother; the
+  smother into the legs -> penalty; set depth Line < Balanced < Sweeper). Test changes: test_keeper_depth (a 10 m
+  carrier with nobody goal-side is a 1v1 now: his set depth; the narrowing floor checked with defenders goal-side),
+  test_keeper_sweep (orders SWEEP commitments; action depth mixes in sets and smothers), test_ai_match's 5v5 sanity
+  floor 0.15 -> 0.08 goals/min (the 40 m regression pitch scores ~0.15-0.2 with these keepers, was 0.33).

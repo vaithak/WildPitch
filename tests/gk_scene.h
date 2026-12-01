@@ -50,6 +50,11 @@ static inline void gk_scene_cross(GkScene *g, fv2 from, fv2 to, fx vz, fx beyond
     b->owner = -1; b->last_touch = 3;
 }
 
+static inline void gk_scene_step_in(GkScene *g, const WpInput *in) {
+    for (int i = 0; i < 2 * g->s.n_per_side; i++)
+        if (!g->free_[i]) { g->s.players[i].pos = g->park[i]; g->s.players[i].vel = fv2_make(0, 0); }
+    sim_step(&g->s, in);
+}
 static inline void gk_scene_step(GkScene *g) {
     WpInput in; memset(&in, 0, sizeof in);
     for (int i = 0; i < 2 * g->s.n_per_side; i++)

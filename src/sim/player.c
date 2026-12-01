@@ -533,6 +533,10 @@ static void move(SimState *s, int i, const WpSeatInput *in) {
         }
         return;
     }
+    if (p->action == WP_ACT_KEEPER_SMOTHER) {             /* diving forward, then down: slides to a stop */
+        p->vel = fv2_scale(p->vel, p->action_timer < T_GK_SMOTHER_EXT ? FX_ONE : FX(0.85));
+        return;
+    }
     if (p->action == WP_ACT_KEEPER_JUMP) {                /* a claim: standing stretch / landing - he stops */
         if (p->z == 0) p->vel = fv2_scale(p->vel, FX(0.85));
         return;
@@ -772,6 +776,7 @@ static void air_and_timers(WpPlayer *p) {
                  : p->action == WP_ACT_TACKLE ? p->action_timer >= T_TACKLE_TICKS
                  : p->action == WP_ACT_SLIDE ? p->action_timer >= T_SLIDE_TICKS
                  : p->action == WP_ACT_KEEPER_DIVE ? p->action_timer >= T_DIVE_TICKS
+                 : p->action == WP_ACT_KEEPER_SMOTHER ? p->action_timer >= T_GK_SMOTHER_TICKS
                  : p->action == WP_ACT_KEEPER_JUMP ? (p->z == 0 && p->vz == 0 && p->action_timer > T_GK_STAND_T + 8) ||
                                                      p->action_timer >= T_GK_JUMP_TICKS
                  : (p->action == WP_ACT_JUMP_HEADER || p->action == WP_ACT_STAND_HEADER) ? header_action_ends(p)

@@ -23,7 +23,10 @@
  *           OPEN-PLAY GOALS = all goals minus corner goals.
  *  - LONG GOAL = a goal within 3 s of a SHOT struck > 20 m from the goal centre, with no other kick in between.
  *  - KEEPER FOUL = a foul (WP_EV_FOUL) given against a team whose keeper is in a keeper action beyond the dive
- *           (a smother); FOUL ON KEEPER = given for the keeper's team while he is in such an action (a jump). */
+ *           (a smother); FOUL ON KEEPER = given for the keeper's team while he is in such an action (a jump).
+ * Added in CP0.7 stage 5 (do not change the definitions above):
+ *  - SMOTHER = the keeper starts WP_ACT_KEEPER_SMOTHER; SET = ticks he spends in AI_GK_SET-like 1v1 set (not tracked: AI
+ *           state) - only smothers are counted, and smothers that won the ball (he is its last toucher 10 ticks on). */
 #ifndef WP_GK_METRICS_H
 #define WP_GK_METRICS_H
 #include <stdio.h>
@@ -44,6 +47,7 @@ typedef struct {
     long act[2], act_out[2], act_mm[2];
     long ovo[2], ovo_shot[2], ovo_goal[2], ovo_touch[2], ovo_won[2];
     long goals, corners, corner_goals, shots, long_goals, fouls, pens, gk_fouls[2], fouls_on_gk[2];
+    long smothers[2], smother_won[2];
 } GkStats;
 
 typedef struct {
@@ -58,6 +62,7 @@ typedef struct {
     int was_corner, corner_taker, cg_left, cg_team, cg_sc;
     /* long shots */
     int ls_left, ls_team, ls_sc, ls_long;
+    int sm_left[2];
 } GkTrack;
 
 static inline void gk_reset(GkTrack *t, const SimState *s) {
@@ -97,6 +102,12 @@ static inline void gk_update(GkStats *a, GkTrack *t, const SimState *s) {
         a->depth_n[d][bk]++; a->depth_mm[d][bk] += gk_mm(gk_depth(s, d, g->pos));
         int hk = dep < 1 ? 0 : dep < 2 ? 1 : dep < 3 ? 2 : dep < 4 ? 3 : dep < 6 ? 4 : dep < 10 ? 5 : 6;
         a->depth_hist[d][hk]++;
+    }
+    /* ---- smothers (stage 5) ---- */
+    for (int d = 0; d < 2; d++) {
+        const WpPlayer *g = &s->players[gk_index(s, d)];
+        if (g->action == WP_ACT_KEEPER_SMOTHER && g->action_timer == 1) { a->smothers[d]++; t->sm_left[d] = 10; }
+        else if (t->sm_left[d] > 0 && --t->sm_left[d] == 0 && (lt == gk_index(s, d) || b->owner == gk_index(s, d))) a->smother_won[d]++;
     }
     /* ---- shots / kicks ---- */
     if (t->shot_left > 0) t->shot_left--;
@@ -282,7 +293,9 @@ static inline void gk_print(const GkStats *a, int mask) {
            ac, ac ? adp / (double)ac : 0, ao, kmin > 0 ? (double)ao * 90.0 / kmin : 0, cr ? (double)ao / (double)cr : 0);
     printf("  1v1s %ld: shots %ld, goals %ld, keeper touched %ld; won %.1f%%, not scored %.1f%%\n", ov, os, og, ot,
            gk_pct(ow, ov), gk_pct(ov - og, ov));
-    printf("  keeper fouls %ld, fouls on the keeper %ld\n", gf, fg);
+    long sm = 0, sw = 0;
+    for (int d = 0; d < 2; d++) if (mask & (1 << d)) { sm += a->smothers[d]; sw += a->smother_won[d]; }
+    printf("  keeper fouls %ld, fouls on the keeper %ld; smothers %ld (won it %ld)\n", gf, fg, sm, sw);
     if (mask == 3) {
         printf("  goals %ld = %.3f/min (open play %ld = %.3f/min); corners %ld, corner goals %ld = %.1f%%; shots %ld, long goals %ld"
                " (%.2f per 100 shots); fouls %ld, penalties %ld\n", a->goals, (double)a->goals / mins, a->goals - a->corner_goals,

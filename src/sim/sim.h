@@ -70,6 +70,7 @@ enum {
     WP_ACT_SLIDE,         /* sliding tackle (CP0.3+) */
     WP_ACT_KEEPER_DIVE,   /* CP0.3 */
     WP_ACT_KEEPER_JUMP,   /* CP0.7: a claim - jump (or stand) with the hands up to catch / punch a ball in the air */
+    WP_ACT_KEEPER_SMOTHER, /* CP0.7: a forward dive at the feet onto a loose / heavily touched ball (1v1 rush) */
     WP_ACT_COUNT
 };
 
@@ -104,7 +105,8 @@ enum { WP_CK_NONE = 0, WP_CK_TRAP, WP_CK_INSTEP, WP_CK_THIGH, WP_CK_CHEST, WP_CK
 /* a player's last ball contact (WpPlayer.last_touch_kind; the control stances keep their WP_CK_* values) */
 enum { WP_LT_NONE = 0, WP_LT_TRAP, WP_LT_INSTEP, WP_LT_THIGH, WP_LT_CHEST, WP_LT_HEADCTL, WP_LT_VOLLEY,
        WP_LT_HALFVOLLEY, WP_LT_LAYOFF, WP_LT_HEADER,
-       WP_LT_CLAIM, WP_LT_PUNCH,   /* CP0.7: a keeper's catch in the air / punch */
+       WP_LT_CLAIM, WP_LT_PUNCH,   /* CP0.7: a keeper's catch in the air / punch ... */
+       WP_LT_SMOTHER,              /* ... a smother at the feet */
        WP_LT_N };
 typedef struct {
     uint8_t  kind;               /* WP_CK_* planned (NONE = no plan) */

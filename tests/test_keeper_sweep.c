@@ -2,7 +2,7 @@
  * two defenders held on a back line 20 m out): the keeper settles at his resting depth while team 0 has the ball far
  * away, then a ground through ball is played in behind the back line that dies 7-9 m on (11-13 m from goal) with an
  * attacker chasing it from 8 m behind. Balanced and Sweeper keepers come out and get there first; a Line keeper stays home (the attacker gets it).
- * In AI-vs-AI matches the mean distance of the keeper's actions from his line orders Line < Balanced < Sweeper. */
+ * In AI-vs-AI matches his commitments to SWEEP order Line < Balanced < Sweeper. */
 #include <stdio.h>
 #include "test_util.h"
 #include "sim_test_helpers.h"
@@ -63,10 +63,11 @@ int main(void) {
     }
     CHECKF(first[0] * 2 <= runs, "Line swept %d/%d", first[0], runs);
     CHECKF(first[1] * 4 >= runs * 3 && first[2] * 4 >= runs * 3, "Balanced %d, Sweeper %d of %d", first[1], first[2], runs);
-    /* matches: the mean distance of his actions (claims, sweeps, gathers; not saves) from his line orders
-     * Line < Balanced < Sweeper (20 x 5 min each; outside-box counts are too sparse here - tools/playtest/gk_audit.c) */
+    /* matches: his commitments to SWEEP order Line < Balanced < Sweeper (20 x 5 min each; outside-box counts are too
+     * sparse here - tools/playtest/gk_audit.c) */
     {
         double per90[3];
+        long sweeps[3] = {0, 0, 0};
         for (int o = 0; o < 3; o++) {
             static GkStats a;
             memset(&a, 0, sizeof a);
@@ -80,14 +81,22 @@ int main(void) {
                 G.s.kickoff_team = (uint8_t)(m & 1);
                 WpInput in; memset(&in, 0, sizeof in);
                 GkTrack t; gk_reset(&t, &G.s);
-                for (long k = 0; k < 60L * 60 * 5; k++) { sim_step(&G.s, &in); gk_update(&a, &t, &G.s); }
+                uint8_t prev[2] = {0, 0};
+                for (long k = 0; k < 60L * 60 * 5; k++) {
+                    sim_step(&G.s, &in); gk_update(&a, &t, &G.s);
+                    for (int d = 0; d < 2; d++) {             /* commitments to SWEEP */
+                        uint8_t act = G.s.players[d * G.s.n_per_side].ai_act;
+                        sweeps[o] += act == AI_GK_SWEEP && prev[d] != AI_GK_SWEEP;
+                        prev[d] = act;
+                    }
+                }
             }
             long na = a.act[0] + a.act[1];
             per90[o] = na ? (double)(a.act_mm[0] + a.act_mm[1]) / 1000.0 / (double)na : 0;
-            printf("%-8s: keeper actions (not saves) %ld, mean distance from his line %.2f m, outside the box %ld\n", NM[o], na, per90[o],
-                   a.act_out[0] + a.act_out[1]);
+            printf("%-8s: sweeps %ld; keeper actions (not saves) %ld, mean distance from his line %.2f m, outside the box %ld\n", NM[o],
+                   sweeps[o], na, per90[o], a.act_out[0] + a.act_out[1]);
         }
-        CHECKF(per90[0] < per90[1] && per90[1] < per90[2], "action depth %.2f / %.2f / %.2f", per90[0], per90[1], per90[2]);
+        CHECKF(sweeps[0] < sweeps[1] && sweeps[1] < sweeps[2], "sweeps %ld / %ld / %ld", sweeps[0], sweeps[1], sweeps[2]);
     }
     return TEST_DONE();
 }

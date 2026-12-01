@@ -526,6 +526,34 @@
 #define T_GK_PUNCH_PRESS_K FX(0.45)   /* ... and this much weaker (speed and loft) x the pressure */
 #define T_GK_FOUL_R        FX(0.55)   /* an opponent in the air this close to a keeper going for it in the air ... */
 #define T_GK_FOUL_V        FX(0.5)    /* ... closing on him faster than this (m/s): a foul on the keeper */
+/* 1v1 (CP0.7 stage 5): a carrier within ONE_R (x length) of his goal with no outfield team-mate nearer that goal.
+ * SET: advance on the line to the carrier to min(set depth (style), SET_HALF x db); sprint until SET_SLOW from him, then
+ * at most T_KEEPER_SHUFFLE; within BLOCK_D the block stance: speed <= BLOCK_V, body radius BLOCK_R for balls <= BLOCK_Z.
+ * RUSH: the carrier's ball away from his feet (> RUSH_SEP): u = 1 + W_M (m - M_rush)(1 - SECOND_K second), m = the
+ * carrier's time to it - his (meet race); second = 1 with another attacker free in front of goal. Within SMOTHER_D of the
+ * ball he smothers: a forward dive whose body is a SMOTHER_LEN segment (out over SMOTHER_EXT ticks, live SMOTHER_LIVE,
+ * down SMOTHER_TICKS); caught (in his box, z <= feet band, rel <= SMOTHER_CATCH) or blocked (restitution SMOTHER_REST);
+ * the carrier's legs before the ball (within SMOTHER_FOUL of the segment) = a foul (a penalty in his box, D-040). */
+#define T_GK_ONE_R         FX(0.3125) /* 25 m */
+#define T_GK_SET_HALF      FX(0.5)
+#define T_GK_SET_SLOW      FX(6.0)
+#define T_GK_BLOCK_D       FX(5.0)
+#define T_GK_BLOCK_V       FX(2.0)
+#define T_GK_BLOCK_R       FX(0.55)
+#define T_GK_BLOCK_Z       FX(1.0)
+#define T_GK_RUSH_SEP      FX(0.9)    /* the carrier's ball this far from his feet: a heavy touch */
+#define T_GK_SECOND_K      FX(0.7)
+#define T_GK_SECOND_R      FX(0.15)   /* a second attacker within 12 m (x 80) of goal, no defender within 2 m of him */
+#define T_GK_SMOTHER_D     FX(2.0)
+#define T_GK_SMOTHER_LEN   FX(1.6)
+#define T_GK_SMOTHER_HANDS FX(0.30)   /* the ball within this of the body segment */
+#define T_GK_SMOTHER_EXT   8
+#define T_GK_SMOTHER_LIVE  18
+#define T_GK_SMOTHER_TICKS 50
+#define T_GK_SMOTHER_V     FX(5.0)    /* his forward speed in the dive */
+#define T_GK_SMOTHER_CATCH FX(10.0)
+#define T_GK_SMOTHER_REST  FX(0.3)
+#define T_GK_SMOTHER_FOUL  FX(0.35)
 /* keeper style parameters (style.c, CP0.7): each at style byte 0 / 50 (Balanced) / 100, piecewise linear between.
  * Lengths are fractions of the pitch length (x 80 m = the 7v7 metres in the comments); times in seconds. The presets
  * sit at ~15 (Line) and ~85 (Sweeper). Real anchors: reports/Goalkeeper sweeping and claiming.md. */

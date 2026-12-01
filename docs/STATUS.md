@@ -38,7 +38,10 @@ bench_sim 10.6 us/tick on this machine (best of 3).
   0.64; depth > 35 m 3.75 / 7.23 / 9.95 / 7.23 m; 1v1 won 19 / 22 / 23 / 23% (baseline 21%); goals 0.402 / 0.357 /
   0.354 / 0.338 per min, open play 0.344 / 0.335 / 0.343 / 0.335 (baseline 0.422 / 0.352); lob completion on deliveries
   the keeper didn't take 64 / 63 / 60 / 63%. bench_sim +7% (11.7 vs 10.9 us/tick side by side). Human corner guard
-  (stage 3 run): attackers first 34 / 30%, goals 5.4 / 7.1%. Next: stage 5 (1v1), stage 6 calibration.
+  (stage 3 run): attackers first 34 / 30%, goals 5.4 / 7.1%.
+- **Stage 5 (1v1): done, goldens changed on purpose** (D-062; 5v5 8f25f3d69b74035b, 7v7 b09f83243e463d5a unchanged). SET (set
+  depth by style, block stance), RUSH + SMOTHER (`WP_ACT_KEEPER_SMOTHER`), the smother foul -> penalty via D-040. 240
+  matches Balanced / Sweeper: smothers 8 / 37, 1v1 won 26 / 33%. Next: stage 6 calibration.
 
 ### Playtest guide (CP0.7, keepers)
 1. Quick match -> "Your keeper" / "Opponent keeper": Line / Balanced / Sweeper / Commander (Left/Right). The keeper's
@@ -47,6 +50,8 @@ bench_sim 10.6 us/tick on this machine (best of 3).
    dropping in his six-yard box (catches when nobody is near, punches through a man); a Line keeper leaves them.
 3. Your own corners: near-post balls are now contested by the keeper - the penalty-spot delivery (hold A longer) is
    still yours. Jumping into him while he's up for it is a foul.
+5. 1v1s: run at him - he comes out to his set depth (Line ~2.5 m, Balanced ~4, Sweeper ~6), slows and spreads; knock the
+   ball too far ahead and he rushes and smothers it at your feet; dive into your legs in the box = a penalty.
 4. Open play: with the ball far away a Sweeper stands ~10 m out, a Line keeper ~3.5 m. Play a through ball behind
    their back line: a Sweeper / Balanced keeper races out for it (outside his box he kicks it clear), a Line keeper waits.
 

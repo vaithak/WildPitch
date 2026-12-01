@@ -9,6 +9,10 @@
  *   CLAIM  a ball in the air whose earliest hands contact is in his box: the race against the attackers (margin over
  *          the style's M_claim, crowd, his zone R_claim, his own defenders) - catch it, or punch it with an opponent
  *          within the style's punch distance; keeper.c's jump resolves it. Read after the shot reaction delay.
+ *   SET    a 1v1 (carrier within 25 m, no defender goal-side): advance to the style's set depth, slow down, block
+ *          stance within 5 m (wider body, 2 m/s). Utility 1: it replaces HOLD.
+ *   RUSH   in a 1v1 the carrier's ball is away from his feet: the meet race (style: M_rush), damped by a free second
+ *          attacker; within 2 m of the ball: the smother (keeper.c).
  * A candidate replaces HOLD when its utility beats T_GK_H; once chosen it is kept until it is gone or he is beaten
  * (T_GK_ABORT_M). The choice is WpPlayer.ai_act (AI_KEEP / AI_GK_*): the team plan makes a claiming / sweeping keeper
  * his team's ball-winner, so his defenders leave it to him. Reading: ai_wait counts ticks since the ball's last touch
@@ -21,7 +25,7 @@ static const uint8_t LV_KEEPER_REACT[WP_AI_LEVELS] = T_KEEPER_REACT_BY_LEVEL;
 static int lvl(const SimState *s, int team) { return s->ai_level[team] < WP_AI_LEVELS ? s->ai_level[team] : WP_AI_NORMAL; }
 static fx dist(fv2 a, fv2 b) { return fv2_len(fv2_sub(a, b)); }
 
-enum { GK_HOLD = 0, GK_SWEEP, GK_CLAIM, GK_N };
+enum { GK_HOLD = 0, GK_SWEEP, GK_CLAIM, GK_SET, GK_RUSH, GK_N };
 typedef struct {
     uint8_t kind, valid, catch_it;
     fv2 to;                      /* where he goes (the contact point) */
@@ -269,6 +273,57 @@ static int ring_reach(const SimState *s, fv2 at, fx top, fx *z, fx *miss, fv2 *p
     return -1;
 }
 
+/* a 1v1: an opponent's outfield carrier within T_GK_ONE_R of goal and no outfield team-mate nearer the goal; -1 none */
+static int one_v_one(const Gk *k) {
+    const SimState *s = k->s;
+    int c = s->ball.owner;
+    if (c < 0 || s->ball.held || s->players[c].team == k->team || s->players[c].role == WP_ROLE_KEEPER) return -1;
+    fx dc = dist(s->players[c].pos, k->g);
+    if (dc > fx_mul(s->pitch.length, T_GK_ONE_R)) return -1;
+    for (int j = k->team * s->n_per_side; j < (k->team + 1) * s->n_per_side; j++)
+        if (s->players[j].role != WP_ROLE_KEEPER && dist(s->players[j].pos, k->g) < dc) return -1;
+    return c;
+}
+
+/* SET: advance on the line to the carrier to his set depth (style), at most half way; utility 1 (replaces HOLD) */
+static void set_cand(const Gk *k, GkCand *c, int car) {
+    const SimState *s = k->s;
+    c->kind = GK_SET; c->valid = 0; c->u = 0; c->m_opp = T_GK_MAX_MARGIN;
+    if (car < 0) return;
+    fv2 cp = s->players[car].pos;
+    fx dc = dist(cp, k->g), d = fx_min(gk_param(s, k->i, GKP_SET_D), fx_mul(dc, T_GK_SET_HALF));
+    c->to = fv2_add(k->g, fv2_scale(fv2_norm(fv2_sub(cp, k->g)), d));
+    c->to.y = fx_clamp(c->to.y, -k->gw, k->gw);
+    c->valid = 1;
+    c->u = FX_ONE;
+}
+
+/* RUSH: the carrier's ball is away from his feet (a heavy touch): the meet race for it, damped when a second attacker
+ * is free in front of goal (a square pass beats the rush, GRF) */
+static void rush_cand(const Gk *k, GkCand *c, int car) {
+    const SimState *s = k->s;
+    const WpBall *b = &s->ball;
+    c->kind = GK_RUSH; c->valid = 0; c->u = 0; c->m_opp = 0;
+    if (car < 0 || dist(b->pos, s->players[car].pos) <= T_GK_RUSH_SEP) return;
+    Meet m = meet_choose(s, k->p, fv2_norm(fv2_sub(b->pos, k->p->pos)), 1);
+    if (!m.found) return;
+    Meet mc = meet_choose(s, &s->players[car], fv2_make(0, 0), 0);
+    fx t_car = mc.found ? mc.t : T_GK_NO_MEET, mg = fx_min(t_car - m.t, T_GK_MAX_MARGIN);
+    int second = 0;
+    for (int j = (1 - k->team) * s->n_per_side; j < (2 - k->team) * s->n_per_side && !second; j++) {
+        const WpPlayer *q = &s->players[j];
+        if (j == car || q->role == WP_ROLE_KEEPER || dist(q->pos, k->g) > fx_mul(s->pitch.length, T_GK_SECOND_R)) continue;
+        int marked = 0;
+        for (int d = k->team * s->n_per_side; d < (k->team + 1) * s->n_per_side; d++)
+            if (d != k->i && dist(s->players[d].pos, q->pos) < FX(2.0)) marked = 1;
+        second = !marked;
+    }
+    c->valid = 1;
+    c->to = m.pos;
+    c->m_opp = mg;
+    c->u = FX_ONE + fx_mul(fx_mul(T_GK_W_M, mg - gk_param(s, k->i, GKP_RUSH_M)), second ? FX_ONE - T_GK_SECOND_K : FX_ONE);
+}
+
 /* carry out a claim: get under it, then leave the ground (or stretch) so the hands meet it */
 static void claim_go(Gk *k, const GkCand *c, WpSeatInput *out) {
     SimState *s = k->s;
@@ -316,14 +371,29 @@ void keeper_ai(SimState *s, int i, WpSeatInput *out) {
         int read = ball_read(&k);
         claim_cand(&k, &c[GK_CLAIM], read);
         sweep_cand(&k, &c[GK_SWEEP], c[GK_CLAIM].valid);
-        int cur = p->ai_act == AI_GK_CLAIM ? GK_CLAIM : p->ai_act == AI_GK_SWEEP ? GK_SWEEP : GK_HOLD, best = GK_HOLD;
+        int car = one_v_one(&k);
+        set_cand(&k, &c[GK_SET], car);
+        rush_cand(&k, &c[GK_RUSH], car);
+        int cur = p->ai_act == AI_GK_CLAIM ? GK_CLAIM : p->ai_act == AI_GK_SWEEP ? GK_SWEEP : p->ai_act == AI_GK_RUSH ? GK_RUSH
+                : GK_HOLD, best = GK_HOLD;
         if (cur != GK_HOLD && c[cur].valid && c[cur].m_opp >= T_GK_ABORT_M) best = cur;   /* committed until beaten */
         else
             for (int n = GK_HOLD + 1; n < GK_N; n++)
                 if (c[n].valid && c[n].u > T_GK_H && (best == GK_HOLD || c[n].u > c[best].u)) best = n;
         if (best == GK_CLAIM) { claim_go(&k, &c[GK_CLAIM], out); return; }
-        p->ai_act = best == GK_SWEEP ? AI_GK_SWEEP : AI_KEEP;
+        if (best == GK_RUSH && p->action == WP_ACT_NONE && p->z == 0 &&
+            dist(s->ball.pos, p->pos) < T_GK_SMOTHER_D) {      /* there: down at the ball */
+            p->ai_act = AI_GK_RUSH;
+            keeper_smother_start(s, i, fv2_add(s->ball.pos, fv2_scale(s->ball.vel, FX(0.15))));
+            return;
+        }
+        p->ai_act = best == GK_SWEEP ? AI_GK_SWEEP : best == GK_RUSH ? AI_GK_RUSH : best == GK_SET ? AI_GK_SET : AI_KEEP;
         at = c[best].to;
+        if (best == GK_SET) {                             /* sprint out, then set: shuffle, then the block stance */
+            fx dc = dist(s->players[car].pos, p->pos);
+            if (dc < T_GK_BLOCK_D) cap = T_GK_BLOCK_V;
+            else if (dc < T_GK_SET_SLOW) cap = T_KEEPER_SHUFFLE;
+        }
     }
     p->ai_goal = at;
     fx d = dist(at, p->pos);

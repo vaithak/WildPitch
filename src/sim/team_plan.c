@@ -88,7 +88,8 @@ void team_plan_update(SimState *s) {
                       s->pass_ticks < PASS_REACT[s->ai_level[t] < WP_AI_LEVELS ? s->ai_level[t] : 1];
         /* --- ball-winner --- */
         int gk_ball = s->players[base].role == WP_ROLE_KEEPER && !seat_has(s, base) &&
-                      (s->players[base].ai_act == AI_GK_CLAIM || s->players[base].ai_act == AI_GK_SWEEP);
+                      (s->players[base].ai_act == AI_GK_CLAIM || s->players[base].ai_act == AI_GK_SWEEP ||
+                       s->players[base].ai_act == AI_GK_RUSH);
         if (us == 1) {
             pl->winner = b->owner >= 0 && s->players[b->owner].team == t ? b->owner : -1;
         } else if (gk_ball) {

@@ -3,6 +3,7 @@
  * Per substep: forces (drag, Magnus curl, gravity) -> integrate -> grass bounce/roll -> posts/crossbar ->
  * player bodies -> goal line / touchline / net. */
 #include "sim/sim_internal.h"
+#include "sim/brain_internal.h"
 
 static void reflect(fx *vx, fx *vy, fv2 n, fx rest) {
     fx vn = fx_mul(*vx, n.x) + fx_mul(*vy, n.y);
@@ -96,6 +97,8 @@ static void collide_bodies(SimState *s) {
         if (p->action == WP_ACT_KEEPER_JUMP && !p->kick.done && b->z > WP_BAND_FEET_MAX) continue;   /* claim: the hands */
         if (b->z > p->z + T_BODY_H || b->z + T_BALL_R < p->z) continue;
         fx r = (p->role == WP_ROLE_KEEPER ? T_KEEPER_BODY_R : T_BODY_R) + T_BALL_R;
+        if (p->role == WP_ROLE_KEEPER && p->ai_act == AI_GK_SET && b->z <= T_GK_BLOCK_Z && b->owner < 0 &&
+            p->action == WP_ACT_NONE) r = T_GK_BLOCK_R + T_BALL_R;   /* the block stance in a 1v1 (CP0.7) */
         fv2 d = fv2_sub(b->pos, p->pos);
         if (fx_abs(d.x) > r || fx_abs(d.y) > r) continue;
         fx dist = fv2_len(d);

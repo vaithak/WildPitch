@@ -364,6 +364,17 @@ static void build_pose(const WpAvatarPose *P, Pose *o) {
         w = smooth01(t / 0.06f) * (1 - smooth01((t - 0.70f) / 0.18f));
         break;
     }
+    case WP_ACT_KEEPER_SMOTHER: {   /* a forward dive at the feet (CP0.7): long and low, arms reaching for the ball */
+        float down = smooth01(t / 0.14f) * (1 - smooth01((t - 0.62f) / 0.2f));
+        for (int s = 0; s < 2; s++) {
+            a.sh[s] = 2.9f; a.ab[s] = 0.25f; a.elb[s] = 0.1f;
+            a.hip[s] = -0.25f; a.knee[s] = 0.35f; a.leg_out[s] = 0.10f;
+        }
+        a.lean = 1.35f * down;
+        a.crouch = 0.35f * down;
+        w = smooth01(t / 0.05f) * (1 - smooth01((t - 0.75f) / 0.08f));
+        break;
+    }
     case WP_ACT_TACKLE: {        /* lunge: front leg stabs at the ball, low, arms out for balance */
         float k1 = smooth01(t / 0.08f);
         a.hip[1] = 1.05f * k1; a.knee[1] = 0.15f;
