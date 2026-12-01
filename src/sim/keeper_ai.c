@@ -74,10 +74,12 @@ static fv2 hold_spot(const Gk *k) {
         d = fx_max(d, fx_min(fx_mul(k->db, T_KEEPER_NARROW_K), fx_mul(L, T_KEEPER_NARROW_MAX)));
     if (carrier && k->db < fx_mul(L, T_GK_CHIP_R)) d = fx_min(d, gk_param(s, k->i, GKP_CHIP_CAP));   /* chip-safe */
     d = fx_max(d, fx_mul(L, T_GK_DEPTH_MIN));
-    fv2 at = fv2_add(k->g, fv2_scale(fv2_norm(fv2_sub(b->pos, k->g)), d));
-    if ((at.x - k->g.x) * k->sg < fx_mul(L, T_GK_DEPTH_MIN)) at.x = k->g.x + fx_mul(L, T_GK_DEPTH_MIN) * k->sg;   /* (ball behind the line) */
+    /* in attack-direction coordinates (his goal at -L/2), so both teams round alike (mirror-fair to the bit) */
+    fv2 ga = fv2_make(-L / 2, 0), ba = fv2_make(b->pos.x * k->sg, b->pos.y * k->sg);
+    fv2 at = fv2_add(ga, fv2_scale(fv2_norm(fv2_sub(ba, ga)), d));
+    if (at.x - ga.x < fx_mul(L, T_GK_DEPTH_MIN)) at.x = ga.x + fx_mul(L, T_GK_DEPTH_MIN);   /* (ball behind the line) */
     at.y = fx_clamp(at.y, -k->gw, k->gw);
-    return at;
+    return fv2_make(at.x * k->sg, at.y * k->sg);
 }
 
 static int react_ticks(const Gk *k) {

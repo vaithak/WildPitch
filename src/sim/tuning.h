@@ -568,7 +568,7 @@
                                                                     "very assertive" there) */
 #define T_GKS_PUNCH_D   {FX(0.6), FX(1.6), FX(3.0)}              /* he catches only with no opponent this close (m) */
 #define T_GKS_SET_D     {FX(0.025), FX(0.0525), FX(0.0875)}      /* 1v1 set depth 2.0 / 4.2 / 7.0 m */
-#define T_GKS_RUSH_M    {FX(0.40), FX(0.15), FX(0.0)}            /* RUSH: margin (s) he needs on a loose touch */
+#define T_GKS_RUSH_M    {FX(0.40), FX(0.08), FX(0.0)}            /* RUSH: margin (s) he needs on a loose touch */
 
 /* ---- kicks ---- */
 #define T_CHARGE_MAX_TICKS 36         /* full power after 0.6 s */

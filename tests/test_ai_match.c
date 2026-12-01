@@ -10,11 +10,12 @@
 
 static ShapeAcc shape[2];
 
-static int run_format(int seven, int matches);
+static int run_format(int seven, int matches, int gk_style);
 static void run_levels(void);
 int main(void) {
-    run_format(0, 12);
-    run_format(1, 16);
+    run_format(0, 12, WP_GK_BALANCED);
+    run_format(1, 16, WP_GK_BALANCED);
+    run_format(1, 16, WP_GK_SWEEPER);     /* CP0.7: both keepers on a non-Balanced style, mirrored: still fair */
     run_levels();
     return TEST_DONE();
 }
@@ -53,7 +54,7 @@ static void run_levels(void) {
     CHECKF(goals[1] > goals[0] && poss[1] > poss[0], "HARD isn't stronger than EASY");
 }
 
-static int run_format(int seven, int matches) {
+static int run_format(int seven, int matches, int gk_style) {
     static SimState s;
     memset(shape, 0, sizeof shape);
     long goals[2] = {0}, shots[2] = {0}, passes[2] = {0}, done[2] = {0}, tackles[2] = {0}, poss[2] = {0};
@@ -62,6 +63,7 @@ static int run_format(int seven, int matches) {
         WpMatchConfig cfg = seven ? sim_config_7v7() : sim_config_5v5();
         cfg.stats_mode = WP_STATS_MIRRORED;                  /* balance checks need identical squads (D-034) */
         cfg.seed = (uint64_t)(m + 1);                        /* a different pair of squads every match */
+        cfg.gk_style[0] = cfg.gk_style[1] = (uint8_t)gk_style;
         sim_init(&s, &cfg);
         for (int k = 0; k < WP_MAX_SEATS; k++) s.seat_player[k] = -1;
         s.ball.pos = fv2_make(FX_INT((m % 5) - 2), FX_INT((m % 3) - 1));
@@ -113,8 +115,9 @@ static int run_format(int seven, int matches) {
     double mins = (double)ticks / 3600.0;
     long G = goals[0] + goals[1], S = shots[0] + shots[1], P = passes[0] + passes[1], D = done[0] + done[1];
     printf("AI vs AI %s, %d x 3 min: goals %ld-%ld (%.2f/min), shots %ld-%ld, passes %ld (%.0f%% arrive), tackles %ld-%ld, "
-           "possession %.0f%%-%.0f%%, stuck %ld\n", seven ? "7v7" : "5v5", matches, goals[0], goals[1], (double)G / mins, shots[0], shots[1], P, 100.0 * (double)D / (double)(P ? P : 1),
-           tackles[0], tackles[1], 100.0 * (double)poss[0] / (double)(poss[0] + poss[1]), 100.0 * (double)poss[1] / (double)(poss[0] + poss[1]), stuck);
+           "possession %.0f%%-%.0f%%, stuck %ld (keepers: style %d)\n", seven ? "7v7" : "5v5", matches, goals[0], goals[1], (double)G / mins, shots[0], shots[1], P, 100.0 * (double)D / (double)(P ? P : 1),
+           tackles[0], tackles[1], 100.0 * (double)poss[0] / (double)(poss[0] + poss[1]), 100.0 * (double)poss[1] / (double)(poss[0] + poss[1]), stuck,
+           gk_style);
     /* sanity band, not a target: 36 min samples carry +-~3 goals of Poisson noise (5v5 ~0.25-0.4/min in CP0.3e). CP0.7:
      * keepers who claim, sweep and set in 1v1s cut the 40 m regression pitch's rate to ~0.15-0.2/min: floor 0.08 */
     CHECKF((double)G / mins > 0.08 && (double)G / mins < 2.0, "goal rate %.2f/min", (double)G / mins);

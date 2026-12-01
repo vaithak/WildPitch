@@ -1,10 +1,10 @@
 # Status
 
-_Last updated: 2026-11-20 by Claude session (CP0.7 keepers, in progress)_
+_Last updated: 2026-12-01 by Claude session (CP0.7 keepers: done, awaiting playtest)_
 
 ## Current checkpoint
 **CP0.7 "Keepers who come out, with a style" (reports/Goalkeeper sweeping and claiming.md; owner answers in
-PLAYTEST_FEEDBACK 2026-11-20): in progress.** Stages per the report (0 refactor + measure, 1 style storage, 2 depth,
+PLAYTEST_FEEDBACK 2026-11-20): done, awaiting the owner's playtest.** Stages per the report (0 refactor + measure, 1 style storage, 2 depth,
 3 claims, 4 sweeping, 5 1v1, 6 calibrate).
 - **Stage 0: done, goldens unchanged** (5v5 `1eba993567b6644e`, 7v7 `09a0ffa67b5f3086`). `keeper()` moved out of brain.c
   into `src/sim/keeper_ai.c` as candidates (SHOT reflex, HOLD, SWEEP = the old 7 m / 8 m/s rule), its literals into
@@ -41,7 +41,11 @@ bench_sim 10.6 us/tick on this machine (best of 3).
   (stage 3 run): attackers first 34 / 30%, goals 5.4 / 7.1%.
 - **Stage 5 (1v1): done, goldens changed on purpose** (D-062; 5v5 8f25f3d69b74035b, 7v7 b09f83243e463d5a unchanged). SET (set
   depth by style, block stance), RUSH + SMOTHER (`WP_ACT_KEEPER_SMOTHER`), the smother foul -> penalty via D-040. 240
-  matches Balanced / Sweeper: smothers 8 / 37, 1v1 won 26 / 33%. Next: stage 6 calibration.
+  matches Balanced / Sweeper: smothers 8 / 37, 1v1 won 26 / 33%.
+- **Stage 6 (calibration): done** (D-063; goldens 5v5 043e89039d59b2ec, 7v7 3f8796646c44ccb9). Final table in D-063.
+  bench_sim +4% (11.9 vs 11.4 us/tick, baseline commit built side by side). **CP0.7 done - awaiting the owner's
+  playtest and his call on the goal budget** (D-063: total goals 0.344/min with Balanced vs his ~0.37 floor; corners
+  8.7%; open play -9%). Human-corner guard: attackers first 37 / 31%, goals 7.1 / 7.5%.
 
 ### Playtest guide (CP0.7, keepers)
 1. Quick match -> "Your keeper" / "Opponent keeper": Line / Balanced / Sweeper / Commander (Left/Right). The keeper's
