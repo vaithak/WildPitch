@@ -17,6 +17,7 @@ typedef struct { GkStats g; AerialStats a; } Res;
 
 static void run_slice(int matches, int minutes, int jobs, int job, Res *r) {
     static SimState s;
+    int nudge = !getenv("WP_NUDGE") || atoi(getenv("WP_NUDGE"));   /* WP_NUDGE=0: no nudges (the game's conditions) */
     memset(r, 0, sizeof *r);
     for (int m = job; m < matches; m += jobs) {
         WpMatchConfig cfg = getenv("WP_FORMAT") && atoi(getenv("WP_FORMAT")) == 5 ? sim_config_5v5() : sim_config_7v7();
@@ -41,7 +42,7 @@ static void run_slice(int matches, int minutes, int jobs, int job, Res *r) {
                 for (int i = 0; i < 2 * s.n_per_side; i++) {
                     fx dx = (fx)wp_rng_range(&hr, (uint32_t)FX(1.0)) - FX(0.5);
                     fx dy = (fx)wp_rng_range(&hr, (uint32_t)FX(1.0)) - FX(0.5);
-                    if (i != s.ball.owner)          /* (D-064: not the restart taker on the ball - nudged off it,
+                    if (i != s.ball.owner && nudge) /* (D-064: not the restart taker on the ball - nudged off it,
                                                        his corner was dragged over the line in the wind-up) */
                         s.players[i].pos = fv2_add(s.players[i].pos, fv2_make(dx, dy));
                 }

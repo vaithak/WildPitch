@@ -10,6 +10,9 @@ over the line; HEAD re-measured): corner goals 24.2% -> 9.1%; six-yard deliverie
 spot 23 / far 27 / edge 14 / short 11%); cross stop 21.7% -> 14.0%; goals 0.389 -> 0.355/min (open play 0.319 -> 0.328);
 lob completion 61% -> 51%. Human corner guard unchanged (37.5 / 34% headed first, goals 7.9 / 8.75%). bench_sim +1%.
 **Below the owner's 0.37 floor** (realistic corners cost ~0.035 goals/min, as D-063 predicted) - owner's call.
+Corner goals 9.1% is above the 3-8% target: the rest is downstream (near-post headers, defenders' headed clearances
+falling to attackers, keeper held at goal centre) - follow-ups in D-064. Game conditions (neutral stats, no nudge):
+corner goals 29.3% -> 8.5%; 5v5 34.8% -> 17.2%.
 
 ### Playtest guide (D-064, AI corners)
 1. Give the AI corners (or watch AI vs AI): before the kick 3 runners wait ~9-13 m out (near-post man wide, penalty-

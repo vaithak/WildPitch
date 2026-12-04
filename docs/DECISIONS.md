@@ -1075,7 +1075,7 @@ far above real football (2-5%). New `src/sim/corner_ai.c` (D-008 style); a human
   hashed); per-zone biases fitted on dumped candidate features to a target mix. No dice in the choice: variety comes from
   positions, stats and the keeper; ~0.7 corners per team per match means REPEAT rarely fires.
 - **Execution:** its own flight family (lob.c `lob_solve_point`: vz = 6.75 + 0.12 d, apex ~4.5 m, ~1.5 s; the lob
-  family's 30 m ball hung ~2.5 s and the defenders won every SPOT / FAR ball); one RNG draw: +-0.04 L along the line x
+  family's 30 m ball hung ~2 s+ and the defenders won every SPOT / FAR ball); one RNG draw: +-0.04 L along the line x
   (1 - 0.5 PASSING k); the runner attacks the zone it was meant for (pass_meet = the intended point), so a poor ball is
   missed. Tunables `T_CK_*` (tuning.h, pitch fractions).
 - **Measured (720 x 5 min, WP_STATS=1 WP_RULES=3, both keepers the style; fixed-harness HEAD in brackets):**
@@ -1088,7 +1088,10 @@ far above real football (2-5%). New `src/sim/corner_ai.c` (D-008 style); a human
 | Goals / min total, open play | 0.385, 0.361 [0.416, 0.344] | 0.355, 0.328 [0.389, 0.319] | 0.363, 0.339 [0.386, 0.326] | 0.342, 0.329 [0.317, 0.314] |
 | Lob completion overall / not keeper-taken | 49 / 51% [62 / 65] | 51 / 53% [61 / 65] | 53 / 55% [56 / 62] | 54 / 61% [47 / 60] |
 
-  (HEAD's "short" 13% and some "near" were PASS fallbacks / balls near the flag.) Balanced attackers win ~30% of first
+  (HEAD's "short" 13% and some "near" were PASS fallbacks / balls near the flag.) Game conditions (240, neutral stats,
+  no nudges, Balanced): corner goals 29.3% -> 8.5%, zones six 1 / near 6 / spot 45 / far 9 / edge 13 / short 26%, cross
+  stop 16.3 -> 5.1%, goals 0.491 -> 0.419/min (open play 0.399 -> 0.391). Game 5v5 (240, WP_FORMAT=5, WP_STATS=1):
+  corner goals 34.8% -> 17.2%, open play 0.264 -> 0.248/min (-6%), two runners only (spot / far / edge mix). Balanced attackers win ~30% of first
   touches on crosses into the box. Open play is within +-15% for every style (+3% Balanced). Human corners (corner_duel,
   240, WP_SEEDS=40): attackers head first 37.5 / 34% (was 37.5 / 34), goals 7.9 / 8.75% (7.5 / 8.75). bench_sim +1%.
 - **Not met / owner's call:**
@@ -1101,7 +1104,13 @@ far above real football (2-5%). New `src/sim/corner_ai.c` (D-008 style); a human
     defender's contested header drops to an attacker 4-6 m out - plus direct headers past a keeper held at goal centre
     while the corner flies (keeper_ai corner spot). Follow-ups: defenders' headed clearances (distance / direction under
     pressure), the keeper tracking the delivery. The near-post share is held at ~10% for this reason (real ~30%); with
-    near-post at ~30% Balanced corners score 13.6% (an alternative for the owner).
+    near-post at ~30% Balanced corners scored ~13.6% (an earlier build: narrower keeper fade, before the decide fix -
+    approximate; an alternative for the owner). Without near-post balls the rest still converts ~7%.
+  - Distances: the zone / start points are pitch fractions, but the feature caps (room 5 m / 3 m), the set tolerance
+    (1.5 m) and the length unit (10 m) are metres - fine on the 7v7 and 5v5 pitches, to convert if pitches grow.
+  - Commander: corner goals 1.1% -> 4.2% (he no longer gets every ball dropped on him), total 0.317 -> 0.342.
+  - Open play +3% may include short / edge corner goals scored after 5 s (the frozen metric is 5 s).
+  - Harness: tools/playtest/ck_audit.c (forced zones, bias / flight overrides, feature dumps).
   - Style ordering of cross stop: Line < Balanced < Commander holds; Sweeper (12.5%) now sits just under Balanced (14.0%)
     - the taker reads both keepers' claim radius alike and the Sweeper faces more edge / short balls.
 - Tests: new `test_corner_ai` (96 matches: >= 3 zones >= 10%, none > 45%, six <= 20%, corner goals < 16% over >= 120,
