@@ -250,3 +250,13 @@ Format:
 - **Request (verbatim):** "fix the AI corner delivery next"
 - **Action:** D-064 (AI corners delivered to varied zones with arriving runs; corner goals 24% -> 9% of AI corners on
   the fixed harness; total goals 0.355/min, below the ~0.37 floor - trade-off in D-064 for the owner).
+
+## 2026-12-02/04 — corners, then Phase 1
+- **Feedback (verbatim):** "fix the AI corner delivery next" / "and post that keep going towards the next checkpoint"
+- **Action:** D-064 (AI corner delivery by zone, timed runs). Defaults taken for its open points (owner may revisit):
+  accept 0.355 goals/min in the stats-on harness (0.42 under game conditions); near-post share ~10%; headed
+  clearances + keeper tracking the delivery noted as a follow-up.
+- **Owner answers (CP1.0 training, first Phase 1 checkpoint):** drills shift a player's tendency numbers (explainable;
+  a learned net can plug into the same interface later); instant training sessions (calendar + fatigue later); first
+  drills: keeper crosses & 1v1s, finishing, pressing trigger, rondo / passing; trained squads persist in a squad file
+  with "reset to instinct" per player.
