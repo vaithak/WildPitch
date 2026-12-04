@@ -306,7 +306,7 @@ static void team_scene(WpDrillRep *r, int pressing) {
     }
     r->last_owner = (int8_t)car;
     r->start_x = r->best_x = s->ball.pos.x;
-    r->t_max = 600;
+    r->t_max = 420;
 }
 
 void drill_rep_begin(WpDrillRep *r, const WpDrill *d, const WpMatchConfig *cfg_in, uint64_t seed, int index) {

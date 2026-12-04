@@ -8,7 +8,7 @@
 #include "game/settings.h"     /* wp_gk_style_name */
 
 static WpTrain TRAIN;          /* one session at a time (~8 KB: not on the stack) */
-static const int REPS[] = {25, 50, 100, 200, 400};
+static const int REPS[] = {25, 50, 100, 200, 300, 400};
 #define NREPS ((int)(sizeof REPS / sizeof REPS[0]))
 #define REPS_DEFAULT 2
 
@@ -39,8 +39,10 @@ static int rows_of(const WpTrainUi *u) {
 void wp_trui_open(WpTrainUi *u, WpSquad *squad) {
     if (!u->train) {                                      /* first visit: defaults */
         memset(u, 0, sizeof *u);
-        for (int d = 0; d < WP_DRILL_N; d++) drill_default(&u->setup[d], d);
-        u->reps_i = REPS_DEFAULT;
+        for (int d = 0; d < WP_DRILL_N; d++) {
+            drill_default(&u->setup[d], d);
+            u->reps_i[d] = wp_drill_team_drill(d) ? REPS_DEFAULT + 2 : REPS_DEFAULT;   /* 300 / 100 (team scenes are noisier) */
+        }
         u->train = &TRAIN;
     }
     u->squad = squad;
@@ -69,7 +71,7 @@ void wp_trui_start(WpTrainUi *u) {
     WpMatchConfig cfg = sim_config_7v7();
     wp_squad_apply(u->squad, &cfg, 0);
     u->session++;
-    wp_train_begin(u->train, &u->setup[u->drill], &cfg, REPS[u->reps_i], 0x5EED0000ULL + u->session);
+    wp_train_begin(u->train, &u->setup[u->drill], &cfg, REPS[u->reps_i[u->drill]], 0x5EED0000ULL + u->session);
     u->secs = 0;
     u->screen = WP_TU_RUNNING;
     u->sel = 0;
@@ -113,7 +115,7 @@ static void change_setup(WpTrainUi *u, int row, int d) {
         if (n) dr->knob[k] = (uint8_t)((dr->knob[k] + n + d) % n);
         break;
     }
-    case R_REPS: u->reps_i = (u->reps_i + NREPS + d) % NREPS; break;
+    case R_REPS: u->reps_i[u->drill] = (u->reps_i[u->drill] + NREPS + d) % NREPS; break;
     default: break;
     }
 }
@@ -343,7 +345,7 @@ void wp_trui_draw(const WpTrainUi *u, SDL_Renderer *r, int w, int h) {
                 snprintf(txt, sizeof txt, "%s: < %s >", wp_drill_knob_name(u->drill, i - R_KNOB0),
                          wp_drill_knob_option(u->drill, i - R_KNOB0, dr->knob[i - R_KNOB0])); break;
             case R_PLAYERS: { char p[48]; players_text(u, p, sizeof p); snprintf(txt, sizeof txt, "Players: %s  (Enter: choose)", p); break; }
-            case R_REPS: snprintf(txt, sizeof txt, "Intensity: < %d reps >", REPS[u->reps_i]); break;
+            case R_REPS: snprintf(txt, sizeof txt, "Intensity: < %d reps >", REPS[u->reps_i[u->drill]]); break;
             case R_START: snprintf(txt, sizeof txt, "Start training"); break;
             case R_SQUAD: snprintf(txt, sizeof txt, "Your squad"); break;
             default: snprintf(txt, sizeof txt, "Back"); break;

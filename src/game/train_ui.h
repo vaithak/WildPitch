@@ -19,7 +19,7 @@ typedef struct {
     int        sel;
     int        drill;                  /* WP_DRILL_* being set up */
     WpDrill    setup[WP_DRILL_N];      /* each drill's knobs + trainees, remembered */
-    int        reps_i;                 /* index into the intensity list */
+    int        reps_i[WP_DRILL_N];     /* index into the intensity list, per drill (team drills need more reps) */
     int        player;                 /* the player screen's slot */
     char       note[120];
     bool       no_save;                /* harness / capture: never write squad.cfg */

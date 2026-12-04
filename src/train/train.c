@@ -1,7 +1,7 @@
 /* train.c - the learning rule (CP1.0, D-067). For every rep:
  *   1. pick the tendency to probe (round robin over what the drill trains);
- *   2. build the scene from the rep's seed and play it TWICE: once with that tendency T_TRAIN_PROBE bytes above where
- *      training has it now, once the same below (every other trained tendency at its current value) - the same scene,
+ *   2. build the scene from the rep's seed and play it TWICE: once with that tendency some bytes above where training
+ *      has it now, once the same below (T_TRAIN_PROBE_MAX at the start narrowing to T_TRAIN_PROBE_MIN at the end) (every other trained tendency at its current value) - the same scene,
  *      the same random draws, so the only difference is the tendency (common random numbers);
  *   3. move it toward the better of the two by the reward difference x a learning rate (capped per rep), clamped to
  *      the byte range. A finite-difference / evolution-strategy step, with integers only.
@@ -29,6 +29,12 @@ static uint64_t mix(uint64_t a, uint64_t b) {
 static int clampb(int v) { return v < 0 ? 0 : v > 100 ? 100 : v; }
 static int round16(int32_t v) { return v >= 0 ? (int)((v + 8) / 16) : -(int)((-v + 8) / 16); }
 
+/* how far the probes reach: wide at first (the overall trend shows through the noise), narrowing to fine-tune (an
+ * evolution-strategy step-size schedule) */
+static int probe_size(const WpTrain *t) {
+    return T_TRAIN_PROBE_MAX - (T_TRAIN_PROBE_MAX - T_TRAIN_PROBE_MIN) * t->rep / (t->reps > 1 ? t->reps - 1 : 1);
+}
+
 /* the config of a variant: trainees' trained bytes = start + shared change, the probed one +- probe (sign 0: none) */
 static void variant(const WpTrain *t, WpMatchConfig *c, int probe_k, int sign) {
     *c = t->cfg;
@@ -36,7 +42,7 @@ static void variant(const WpTrain *t, WpMatchConfig *c, int probe_k, int sign) {
         if (!(t->d.trainees & (1u << k))) continue;
         for (int m = 0; m < t->n_tr; m++) {
             int w = t->tr[m], v = t->cfg.squad_tend[0][k][w] + round16(t->delta16[m]);
-            if (m == probe_k) v += sign * T_TRAIN_PROBE;
+            if (m == probe_k) v += sign * probe_size(t);
             c->squad_tend[0][k][w] = (uint8_t)clampb(v);
         }
     }
@@ -85,10 +91,12 @@ static void explain(WpTrain *t) {
         if (r->plus_won + r->minus_won == 0)
             snprintf(r->why, sizeof r->why, "%s stays %d: it never changed how a %s ended (%d tried).",
                      sim_tend_name(r->which), r->after, noun, r->tried);
-        else if (moved > 2 || moved < -2)
-            snprintf(r->why, sizeof r->why, "%s %d -> %d: on the same %s, %s did better %d times, worse %d (%d no difference).",
+        else if (moved > 2 || moved < -2) {
+            int against = moved > 0 ? r->plus_won <= r->minus_won : r->plus_won >= r->minus_won;
+            snprintf(r->why, sizeof r->why, "%s %d -> %d: on the same %s, %s did better %d times, worse %d (%d no difference)%s",
                      sim_tend_name(r->which), r->before, r->after, noun, wp_train_more(r->which), r->plus_won,
-                     r->minus_won, r->same);
+                     r->minus_won, r->same, against ? " - its wins were bigger than its losses." : ".");
+        }
         else
             snprintf(r->why, sizeof r->why, "%s stays about %d: %s won %d and lost %d of %d tries - no clear gain.",
                      sim_tend_name(r->which), r->after, wp_train_more(r->which), r->plus_won, r->minus_won, r->tried);

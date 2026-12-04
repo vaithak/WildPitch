@@ -1,16 +1,40 @@
 # Status
 
-_Last updated: 2026-12-04 by Claude session (CP1.0 training ground: stages 0-1 done, in progress)_
+_Last updated: 2026-12-04 by Claude session (CP1.0 training ground: done, awaiting playtest)_
 
-## CP1.0 "Training ground v1" (Phase 1, first checkpoint) - IN PROGRESS
-Owner answers in PLAYTEST_FEEDBACK (2026-12-02/04). Stages: 0 tendency table generalised (goldens unchanged) - **done**;
-1 drill engine + learning rule + keeper drill - **done** (`src/sim/drill.c`, `src/train/train.c`, `tools/train_cli.c`,
-`tests/test_train.c`); 2 finishing / pressing / rondo drills - **done** (press height also moves the out-of-possession
-block, press bite the marking distance; Polyak-averaged result); 3 squad file + UI + cards - **done** (`src/game/squad.c`
-squad.cfg, `src/game/train_ui.c`, title "Training", setup row "Your squad: Saved / Default", card line "TRAINED: ...",
-ctest `squad`); 4 calibration + the pressing gate test - next (`tests/press_metrics.h`, `tools/playtest/press_audit.c`). Evidence so far (100 reps, seed 1, ~1-1.5 s each): through balls -> depth 80 / sweep 87 / range
-68 (a Neuer); chips from range -> depth 17 (a line keeper); six-yard crosses -> claim 87; penalty-spot crosses -> claim
-unchanged (the D-060 race gate never lets him go for them, at any byte).
+## CP1.0 "Training ground v1" (Phase 1, first checkpoint) - DONE, awaiting the owner's playtest
+Owner answers in PLAYTEST_FEEDBACK (2026-12-02/04); design and numbers in DECISIONS D-065..D-070. Goldens unchanged
+(5v5 `747c507d493ceff9`, 7v7 `3e7644f166fdc0d6`); bench_sim 11.8 us/tick (+2%).
+- **Tendencies** (D-065): 12 per player (keeper six + Shooting, Placement, Press height, Press bite, Pass risk, Support
+  width), offsets from instinct (50), each a weight / threshold in brain.c / formation.c / keeper_ai.c, never a stat.
+- **Drills** (D-066): keeper crosses & 1v1s, finishing, pressing trigger, rondo; each with two setup options.
+- **Learning** (D-067): every rep plays the same scene twice, a bit more and a bit less of one habit, and moves it toward
+  the better; the result is explained in plain words + a before / after check on fresh scenes. 1-5 s a session.
+- **Squad** (D-068): squad.cfg; quick-match row "Your squad: Saved / Default"; reset to instinct per player / group.
+- **UI** (D-069): title -> Training; results "WHAT CHANGED"; Your squad; the match card shows "TRAINED: ...".
+- **Gate proxy** (D-070, test_press_gate): the pressing-trained squad starts x1.25 presses in the opponent's half vs its
+  untrained twin; untrained vs untrained x0.95.
+- Known / owner's call: penalty-spot crosses never change Claiming (the keeper never goes for those, D-060's gate);
+  pressing vs a Direct build-up gives a spread of answers between sessions; Support width and Placement drift (flat or
+  "power always wins"); a team trained to drop deep (Press height < 50) concedes more in matches; Pass risk 100 is a
+  strong buff (+25% goals) - the top end was already softened once.
+
+### Playtest guide (CP1.0)
+1. **A sweeper keeper vs a line keeper.** Title -> Training. Drill: Keeper; Crosses: None; Behind the line: Through
+   balls; Intensity 100; Start (~1.5 s). Results: Depth ~60-70, Sweeping ~70-80, Sweep range ~65 - read the why lines.
+   Save. Your squad -> GK now reads "Custom: Sweeping ..". Then (to compare) GK -> Reset Keeper to instinct, train
+   Behind the line: Chips from range -> Depth falls to ~10 (a line keeper). Six-yard crosses alone -> Claiming ~97.
+2. **Play with him.** Quick match (Your squad: Saved). Let the AI
+   attack you - the swept-up keeper meets balls in behind well off his line; the chip-trained one stays home. Take
+   control of the keeper (Q near him) to see "TRAINED" / Custom on his card.
+3. **A pressing team.** Training -> Drill: Pressing trigger; They build from: Midfield; Their passing: Normal; Players:
+   Whole team; 300 reps (~5 s). Expect Press height ~75-85, Press bite ~90. Save. In a quick match, when the opponent
+   has the ball in its half look for: two of your men going at their defender (not one), your block standing higher,
+   markers tight; you should win the ball higher more often and concede less. Untold testers should notice.
+4. **Finishing / rondo.** Finishing, Central + Free in the middle -> Shooting drops (~10: he squares it); Wide angle +
+   None -> Shooting ~100. Rondo, We value: Keep the ball -> Pass risk ~0 (safe passes); Break lines -> ~95.
+5. Tell me: do the why lines make sense? Is ~5 s for a team session OK? Should the keeper's preset row in the
+   quick-match setup still work with a saved squad (now the squad's keeper wins)? Do trained teams feel different?
 
 ## D-064 AI corner delivery (owner: "fix the AI corner delivery next") - done, awaiting playtest
 New `src/sim/corner_ai.c`; goldens changed on purpose (5v5 `747c507d493ceff9`, 7v7 `3e7644f166fdc0d6`). Full table and

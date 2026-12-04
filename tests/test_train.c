@@ -60,8 +60,8 @@ int main(void) {
         run(WP_DRILL_FINISHING, 1, 0, 100, 2, f2);
         printf("finishing: central + free mate -> shooting %d; wide, alone -> shooting %d\n", f1[6][WP_TEND_SHOOT], f2[6][WP_TEND_SHOOT]);
         CHECK(f1[6][WP_TEND_SHOOT] < 40 && f2[6][WP_TEND_SHOOT] > 60);
-        run(WP_DRILL_RONDO, 1, 0, 120, 2, f1);
-        run(WP_DRILL_RONDO, 1, 1, 120, 2, f2);
+        run(WP_DRILL_RONDO, 1, 0, 200, 1, f1);
+        run(WP_DRILL_RONDO, 1, 1, 200, 1, f2);
         printf("rondo: keep -> risk %d (slot 4); break lines -> risk %d\n", f1[4][WP_TEND_PASS_RISK], f2[4][WP_TEND_PASS_RISK]);
         CHECK(f1[4][WP_TEND_PASS_RISK] < 35 && f2[4][WP_TEND_PASS_RISK] > 65);
         for (int k = 1; k < 7; k++) CHECK(f1[k][WP_TEND_PASS_RISK] == f1[1][WP_TEND_PASS_RISK]);   /* the unit moves together */

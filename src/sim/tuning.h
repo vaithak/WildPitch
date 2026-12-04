@@ -617,20 +617,23 @@
 #define T_TDS_CPRESS_T     {FX(0.5), FX(2.5), FX(4.5)}      /* counter-press window, s */
 #define T_TDS_BLOCK_SHIFT  {-FX(0.10), FX(0.0), FX(0.12)}   /* out of possession his spot moves this x L (-8 .. +9.6 m) */
 #define T_TDS_MARK_GAP     {FX(2.6), FX(1.5), FX(0.8)}      /* marking distance goal-side of his man, m */
-#define T_TDS_RISK_FWD     {FX(0.40), FX(1.0), FX(1.80)}    /* x PASS / THROUGH forward weight */
-#define T_TDS_RISK_LANE    {FX(1.40), FX(1.0), FX(0.65)}    /* x PASS / THROUGH lane weight */
-#define T_TDS_RISK_THROUGH {-FX(0.8), FX(0.0), FX(0.8)}     /* + THROUGH bias, utility points */
+#define T_TDS_RISK_FWD     {FX(0.40), FX(1.0), FX(1.50)}    /* x PASS / THROUGH forward weight */
+#define T_TDS_RISK_LANE    {FX(1.40), FX(1.0), FX(0.80)}    /* x PASS / THROUGH lane weight */
+#define T_TDS_RISK_THROUGH {-FX(0.8), FX(0.0), FX(0.6)}     /* + THROUGH bias, utility points */
 #define T_TDS_SUP_RING     {FX(0.60), FX(1.0), FX(1.40)}    /* x the near-support ring (9 m on a 55 m pitch) */
 #define T_TDS_SUP_OPEN     {FX(0.50), FX(1.0), FX(1.60)}    /* x SUPPORT's openness / lane weights */
 /* the learning rule (src/train/train.c, D-067): integers only. Each rep plays one scene twice, the probed tendency
- * T_TRAIN_PROBE bytes above and below where training has it now; the shared change moves by the reward difference
+ * T_TRAIN_PROBE_MAX..MIN bytes above and below where training has it now; the shared change moves by the reward difference
  * (tenths of a point) x T_TRAIN_LR_NUM / T_TRAIN_LR_DEN sixteenths of a byte, at most T_TRAIN_STEP_MAX a rep. */
-#define T_TRAIN_PROBE      20
+#define T_TRAIN_PROBE_MAX  40         /* the probe at the first rep ... */
+#define T_TRAIN_PROBE_MIN  20         /* ... narrowing linearly to this at the last */
 #define T_TRAIN_LR_NUM     32
 #define T_TRAIN_LR_DEN     25
 #define T_TRAIN_STEP_MAX   128        /* 8 bytes */
 #define T_TRAIN_EVAL_MIN   12         /* before / after check: this many fresh scenes each way ... */
 #define T_TRAIN_EVAL_MAX   40         /* ... up to this (half the reps) */
+#define T_PRESS_CONTAIN_V  FX(2.0)    /* a presser who contains (gap > 0.9 m) steps in when the carrier is slower than this */
+#define T_PRESS_CONTAIN_T  90         /* ... or has had the ball longer than this (ticks) */
 #define T_PRESS_HOLD_GAP   FX(0.075)  /* beyond his press line the winner holds this x L goal-side of the carrier (6 m) */
 
 /* ---- kicks ---- */

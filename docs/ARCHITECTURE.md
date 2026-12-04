@@ -43,7 +43,13 @@ src/sim/                DETERMINISTIC CORE — no SDL, no floats, no libm, no ma
                         candidates x utility (SET / RUSH in 1v1s), read from his style; brain.c calls it for a keeper off the ball
   keeper.c              keeper actions' physics: the dive (catch / parry), the claim jump (catch / punch, fouls on him
                         in the air), the smother (gather / block, the foul into the carrier's legs)
-  style.c               tendencies (CP0.7, D-059): the per-player table, keeper presets, byte -> parameter mapping
+  style.c               tendencies (CP0.7 D-059, CP1.0 D-065): the per-player table (keeper six + finishing, pressing,
+                        passing groups), keeper presets, saved squads applied at init, byte -> parameter mapping
+  drill.h/.c            training drills (CP1.0, D-066): deterministic scene generators (keeper crosses / through balls /
+                        1v1s / chips, finishing, pressing, rondo) + per-rep outcome and reward; no learning here
+src/train/              TRAINING (CP1.0, D-067) — no SDL, integers only, links wp_sim
+  train.h/.c            a session: paired +- probes on the same scene, reward-difference steps, probe schedule, Polyak
+                        average, before / after check, the plain-words "why" per tendency; resumable in tick budgets
   team_plan.c           per-team roles each tick (D-030): ball-winner (hysteresis), cover, capped markers, rest
                         defence, near-support, runner -> SimState.plan[2]; read by brain.c
   formation.c           ball-dependent formation blocks in/out of possession, blended by poss_fade -> shape_spot()
@@ -74,7 +80,11 @@ src/game/               PRESENTATION + PLATFORM (SDL3, floats OK)
   mixer.h/.c            software mixer (voices, buses, crowd loops, glides, limiter); no device needed
   audio.h/.c            SDL audio stream + callback around the mixer; silent no-op without a device
   audio_check.c         --check-audio: sounds + mixer checks (ctest `audio`)
-  title.h/.c            title screen (Quick match / Controls / Settings / Quit, dedication footer) + quick-match setup
+  title.h/.c            title screen (Quick match / Training / Controls / Settings / Quit, dedication footer) + quick-match setup
+  train_ui.h/.c         the Training screens (CP1.0, D-069): drill / options / players / intensity, progress, results
+                        (before -> after + why), Your squad (reset to instinct, keeper preset)
+  squad.h/.c            squad.cfg (CP1.0, D-068): your squad's stats + tendencies, versioned key = value, applied to
+                        quick matches (7v7 by slot; 5v5 tendencies of GK / DEF / DEF / MID C / STRIKER)
   pacer.h/.c            frame cap (D-056): vsync interval for 60 / 30 fps + deadline pacer fallback; CPU-time probe
   juice.h/.c            visual effects (CP0.6): fast-ball ribbon, net bulge / ripple, dust puffs, goal flash + banner
   sfx.h/.c              sim state + WP_EV_* (per tick, live and replay) -> sounds; crowd danger per frame
@@ -98,11 +108,16 @@ tests/                  headless tests (test_*.c auto-registered with ctest), be
                         switching rules, through balls (lead by hold), lob over a defender + solver agreement,
                         headers (stand/jump, at goal scores, pass hands off)
   sim_test_helpers.h    setup_empty(), run_seat()
+  test_train.c          CP1.0: training determinism, opposite setups -> opposite habits, only trainees move
+  test_press_gate.c     CP1.0 Phase 1 gate proxy: a pressing-trained squad presses differently in AI matches
+  press_metrics.h       pressing counters (presses started high, men pressing high, regains high)
   gk_metrics.h          keeper counters (CP0.7, frozen definitions): depth, crosses stopped, actions outside the box,
                         1v1s, corner / open-play goals, keeper fouls; aerial_metrics.h = lobs / aerial contacts
   scripted_match.h      deterministic input script shared by determinism test + bench
   golden/determinism.txt  golden final-state hash of the scripted 10-min match
-tools/                  fetch_deps.sh, check_determinism.sh, gen_trig_table.py, perf_measure.py (docs/PERF.md)
+tools/                  fetch_deps.sh, check_determinism.sh, gen_trig_table.py, perf_measure.py (docs/PERF.md),
+                        train_cli.c (a training session from the shell; built by CMake), playtest/press_audit.c,
+                        playtest/tend_extremes.c (CP1.0)
 third_party/SDL         SDL 3.4.8 source (git-ignored; fetched by tools/fetch_deps.sh), built static
 docs/                   STATUS, ROADMAP, DECISIONS, PLAYTEST_FEEDBACK, ARCHITECTURE, DESIGN
 ```

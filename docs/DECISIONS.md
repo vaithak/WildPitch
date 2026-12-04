@@ -1118,3 +1118,111 @@ far above real football (2-5%). New `src/sim/corner_ai.c` (D-008 style); a human
   #3 forces the six-yard delivery (corner_ai.c built in with its CK_SKIP hook) - the taker now avoids balls the keeper
   owns, so the claim order needs balls each style is asked to take; `test_lob` #6 gate 55 -> 47% (corner balls are now
   contested: 53% on 720). Goldens updated on purpose (5v5 `747c507d493ceff9`, 7v7 `3e7644f166fdc0d6`).
+
+## D-065 — Tendency table for every player: four groups, offsets from instinct, one hook (2026-12-04, CP1.0)
+Owner (binding, 2026-12-04): drills shift a player's TENDENCY numbers (explainable), not a net; tendencies stay apart from
+capability stats; a learned brain must later plug into the same interface.
+- `SimState.tend[22][12]` (int8 offsets from 50, SimState 3360 -> 3488 bytes). Keeper six (D-059) + six outfield bytes in
+  three groups: **finishing** Shooting, Placement; **pressing** Press height, Press bite; **passing** Pass risk, Support
+  width. `WP_TEND_GK_N` bounds the keeper presets. Hashing: the keeper block as before, the outfield block separately and
+  only when non-zero, so instinct configs AND keeper-only configs keep their hashes (goldens unchanged all CP1.0:
+  5v5 `747c507d493ceff9`, 7v7 `3e7644f166fdc0d6`).
+- Each byte maps (style.c, piecewise linear through 0 / 50 / 100, `T_TDS_*` in tuning.h; 50 = the pre-CP1.0 constant)
+  to weights / thresholds of a decision; nothing touches pace, reach, power caps or reactions:
+
+| Tendency | 0 | 50 (instinct) | 100 | Where |
+|---|---|---|---|---|
+| Shooting | x0.55 SHOOT threat weight | x1 | x1.6 | brain.c weights() |
+| Placement | aim 0.24 goal width off centre, 28 m/s, aim error x1.2 | 0.38, 24 m/s, x1 | 0.46, 19 m/s, x0.8 | AI shot |
+| Press height | presses only within 0.45 L of our goal (beyond: holds 0.075 L goal-side, no tackle); block -0.10 L | everywhere; block 0 | + the cover joins within 0.5 L of their goal; block +0.12 L | brain.c press_gap, formation.c |
+| Press bite | press gap 2.6 m (contain: closes to 0.9 m when the carrier < 2 m/s or has had it > 1.5 s), tackle patience x1.4, counter-press 0.5 s, marking 2.6 m | 0.9 m, x1, 2.5 s, 1.5 m | 0.6 m, x0.8, 4.5 s, 0.8 m | brain.c, team plan window |
+| Pass risk | PASS/THROUGH fwd weight x0.4, lane x1.4, THROUGH bias -0.8 | x1, x1, 0 | x1.5, x0.8, +0.6 | brain.c weights() |
+| Support width | near-support ring x0.6, SUPPORT open / lane weights x0.5 | x1 | x1.4, x1.6 | brain.c |
+- **The hook (D-008):** `weights()` in brain.c builds a player's W from the base W and his bytes (`Pers`); a player at
+  instinct uses W untouched (bit-identical). A learned brain later adds its score at the same place, over the same
+  candidates and features, and can read the same 12-byte style vector.
+- **Extremes** (tools/playtest/tend_extremes.c: team 0 all at the byte, 96 x 3 min, MIRRORED): instinct goals for /
+  against 0.212 / 0.181 per min. Sane everywhere (longest outfielder standing still in open play <= 19 s - at Pass risk 0,
+  keep-ball). Notable: Pass risk 0 / 100 -> 0.049 / 0.264 goals for (the top end was softened from x1.8 / x0.65 / +0.8,
+  which gave 0.337); Press height 0 / 100 -> 0.295 / 0.108 against (a deep block invites the AI's range shots);
+  Placement 100 -> 0.101 for (placing softly is worse than instinct; 0 = 0.184); keeper bytes move goals <= 20%. A
+  stuck case was found and fixed: Press bite 0 jockeyed a dribbling carrier forever (150 s) -> the contain rule above.
+
+## D-066 — Drills: deterministic scenes + an outcome, on the real sim (2026-12-04, CP1.0)
+`src/sim/drill.c` (public `sim/drill.h`): a rep = one short 7v7 scene from a seed (every player the AI, team 0 = your
+squad defending -x; unused players parked off the pitch; some scenes first SETTLE ~1-1.5 s so the keeper takes his own
+depth), scored as it plays (tenths of a point). Opposition at instinct except what the setup sets.
+- **Keeper: crosses & 1v1s.** Crosses: None / Six-yard box (drop 2.5-5 m out; near runner unmarked, far man marked) /
+  Penalty spot (6.5-10 m, runners vs keeper). Behind the line: None / Through balls (back line level with a runner, a
+  ground ball in behind dying 8-15 m out) / 1v1 dribbles / Chips from range (22-30 m). Rewards: held +6, keeper touch
+  +4, our defender first +2, they won it -2, conceded -10. Trains Claiming (crosses), Depth / Sweeping / Range (through),
+  Rushing / Depth (1v1), Depth (chips). Punching is not trained: no scene ever turned on catch vs punch.
+- **Finishing** (one striker, or each chosen outfielder in turn): Where: Central / Wide angle / Mixed; Team-mate: None /
+  Free in the middle / Marked; a defender closing from the side, their Balanced keeper. Scored +10, saved +1, lost -2.
+- **Pressing trigger** (team): They build from: Their box / Midfield; Their passing: Patient / Normal / Direct (their own
+  Pass risk / Support bytes 20/30, 50/50, 90/80). 7 s: won back +4 (+3 in their half, + time left), they reach our
+  third -3, shot -3, conceded -10, foul -1.
+- **Rondo / passing** (team): Their press: Light / Normal / Heavy (their Press bytes 25 / 50 / 90-95); We value: Keep
+  the ball (+1 per pass, -8 lost, +3 still ours) / Break lines (+0.5 per metre gained, +10 into their third, -3 lost).
+- Each rep probes a tendency its scene can teach (`drill_probe`).
+
+## D-067 — The learning rule: paired probes on the same scene, a step toward the better one (2026-12-04, CP1.0)
+`src/train/train.c` (no SDL, integers only): per rep, the probed tendency is played TWICE on the same seed:
+current + p and current - p (p narrows 40 -> 20 bytes over the session: wide probes see the trend through the noise and
+escape flat regions, narrow ones fine-tune); the shared change moves by (reward+ - reward-) x 32/25 sixteenths of a byte,
+capped at 8 bytes a rep, clamped 0..100; every trainee moves by the same amount (a team drill trains the unit); the
+result is the average over the session's second half (Polyak), not the last step. Then a check: min(reps/2, 40) (>= 12)
+fresh scenes with the old bytes and with the new, outcome counts shown. The "why" line is the tally: "Claiming 50 -> 77:
+on the same delivery, a claim-happier keeper did better 7 times, worse 0 (43 no difference)". Same drill + squad + reps +
+seed => same bytes (test_train, also across interleaved sessions).
+- Tried first: fixed +-12 probe, then +-20 (keeper fine, team drills a random walk: pressing 300 reps gave height 86 / 0 /
+  7 on seeds 1-3) -> Polyak averaging, then the probe schedule and 7 s team scenes (was 10 s).
+- **Evidence (train_cli, 4 seeds each; keeper / finishing 100 reps, team 300):**
+  - Keeper, through balls: Depth 61-72, Sweeping 68-81, Range 63-70 (a Neuer). Chips from range: Depth 6-14 (a line
+    keeper). Six-yard crosses: Claiming 97-98. Penalty-spot crosses: Claiming stays 50 - the D-060 race gate never lets
+    him go for balls the runners reach first, at any byte (so "less claiming" never pays or costs). 1v1 dribbles:
+    Rushing 18-51, Depth 57-80.
+  - Finishing: central + a free team-mate -> Shooting 1-20 (he squares it); wide angle alone -> Shooting 99-100; central
+    alone -> Shooting 51-66; Placement 1-31 everywhere (power beats placement in this sim, D-065 extremes agree).
+  - Pressing: from Midfield -> Press height 51-82, Bite 31-99 (3 of 4 > 90); their Direct build-up -> height 43-86, bite
+    38-79 (lower and more spread: the drill's lesson is weaker there). An earlier pressing landscape (200 fixed-byte
+    scenes per value) showed vs Direct dropping off (20-35) was best by ~1 point - the honest picture is "noisy".
+  - Rondo: Keep the ball -> Pass risk 1-7; Break lines -> 91-99. Support width wanders (its landscape is flat).
+- **Speed** (one core, idle): keeper 100 reps 1.5 s, finishing 100 0.6 s, pressing 300 ~5 s, rondo 300 ~4.5 s (scenes
+  average ~20 us/tick incl. set-up and settle; bench_sim 11.6 -> 11.8 us/tick, +2%).
+
+## D-068 — Squads: squad.cfg, Saved / Default, the keeper row (2026-12-04, CP1.0)
+- `src/game/squad.c`: your 7-a-side team (7 slots: stats + 12 tendencies), `squad.cfg` in the pref dir: `version = 1`,
+  `pN.stats = pace control passing shooting tackling stamina keeping`, `pN.<tendency> = 0..100` (keeper bytes for p1,
+  outfield bytes for the rest); unknown keys / versions ignored, missing keys = the default squad, values clamped.
+  Default squad = the game's generated 7v7 team 0 (sim_config_7v7 seed) at instinct, so "Saved" with no training is
+  the old game bit for bit.
+- `WpMatchConfig.squad_on / squad_stats_on / squad_stats / squad_tend` per team, applied in sim_init AFTER generation,
+  the MIRRORED copy and the keeper presets (the squad wins). Quick match: setup row **Your squad: Saved / Default**
+  (settings.cfg `squad = saved|default`, default Saved). 7v7: stats + tendencies by slot; 5v5: tendencies of GK, DEF L,
+  DEF R, MID C, STRIKER, stats from the match (5 of 7 generated deviations aren't zero-sum).
+- **Keeper conflict (my default, owner may revisit):** with Saved, the keeper comes from the squad and the row reads
+  "Your keeper: (from your squad)"; the keeper's preset is set on his squad page (Keeper style: Line / Balanced /
+  Sweeper / Commander) and drills train on from there.
+- Reset to instinct per player per group (Keeper / Finishing / Pressing / Passing), per player, or the whole squad.
+- Captures never read or write squad.cfg (`WP_SQUAD=1` loads it, with XDG_DATA_HOME pointed at a scratch dir).
+
+## D-069 — Training screens (2026-12-04, CP1.0)
+Title: Quick match / **Training** / Controls / Settings / Quit. Setup: Drill, its two options, Players (Enter: tick
+slots; the keeper drill only the keeper, others outfielders), Intensity 25 / 50 / 100 / 200 / 300 / 400 reps (defaults
+100, team drills 300), Start, Your squad, Back; below: what it trains and the player's current bytes. Running: progress
+bar + rep count, ~70 ms of headless training between redraws (keys other than Esc wait in the queue); Esc stops,
+nothing changes. Results "WHAT CHANGED": per tendency before -> after (bar: grey old, yellow new, tick at 50) + the why
+line; the before / after check; Save to squad / Train again / Discard. Player card in matches: "TRAINED: Shooting 92,
+Placement 28" (the two-three biggest; a keeper only when his bytes match no preset). Captures: WP_TRAIN_SCREEN=setup |
+players | running | results | squad, WP_TRAIN_DRILL=d,k0,k1. ctest `squad` (--check-squad).
+
+## D-070 — Phase 1 gate proxy: a pressing-trained squad presses differently (2026-12-04, CP1.0)
+`tests/test_press_gate.c` runs the real pipeline: pressing drill (Midfield / Normal, 300 reps, every outfielder) -> Press
+height 82, bite 92 (seed 2; seeds 1-6 gave height 44-86, bite 31-99, 4 of 6 height > 70) -> 24 + 24 AI-vs-AI 7v7 x 3 min
+with the trained squad on each side vs an untrained twin (MIRRORED stats). Trained: presses started in the opponent's half
+x1.25, all presses x1.20, men pressing high x1.13 (gates 1.15 / 1.10); untrained vs untrained x0.95 / x0.91 (24-match
+noise floor +-13% high). At scale (press_audit, 240 x 3 min, bytes 86/94): presses high 22.6 vs 18.0 /min, men pressing
+high 0.17 vs 0.14, regains in their half unchanged (2.32 vs 2.44), goals for / against 0.171 / 0.104 per min (the press
+concedes less). What to look for by eye: more of the team up near their box when they have it, two men going at their
+centre-backs, markers tight.

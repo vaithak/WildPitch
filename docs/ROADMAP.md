@@ -130,6 +130,11 @@ Formation tables per format, pitch markings scaled from pitch config, camera fra
 pitch/goal presets per format (5v5 40×25, 7v7 ~55×35, 11v11 105×68).
 
 ## Phase 1 — LEARN ⚪ (gate: after a week of a pressing drill, testers see the squad press differently, untold)
+
+### CP1.0 — Training ground v1 ✅ 🔵 (D-065..D-070, awaiting playtest)
+- Per-player tendency table (keeper / finishing / pressing / passing), drills (keeper crosses & 1v1s, finishing,
+  pressing trigger, rondo) run headless in seconds with a paired-probe learning rule, results explained in plain words,
+  squad.cfg + "reset to instinct", Training screens, the gate proxy test (test_press_gate).
 Rough order (will be re-planned after Gate 1):
 - 7v7 default format.
 - Per-player brain: small fixed-point net adding to instinct utility scores; learned core + role adapters.

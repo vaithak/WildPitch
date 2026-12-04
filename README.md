@@ -27,6 +27,9 @@ that the owner playtests: see [`docs/STATUS.md`](docs/STATUS.md) for where it is
   boards and stands, goal celebrations and other visual effects, a 10-second instant replay with slow motion.
 - **Audio:** every sound is synthesised at startup (no audio files): kicks, headers, whistles, net, crowd.
 - **Input:** rebindable keyboard controls and gamepad support.
+- **Training ground (Phase 1 starts):** run drills (keeper crosses & 1v1s, finishing, pressing trigger, rondo) on your
+  players; a session plays the scenes headless in seconds and shows which habits changed and why; trained squads
+  are saved and play your quick matches.
 - **Runs cool:** fixed 60 Hz simulation, vsync-paced rendering, an optional 30 fps battery mode; menus redraw only
   on input.
 

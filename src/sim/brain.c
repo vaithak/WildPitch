@@ -167,7 +167,11 @@ static fx press_gap(const SimState *s, int i, int sg, int *hold) {
     if (!tend_any_outfield(s, i)) return FX(0.9);
     fx from_own = s->pitch.length / 2 + s->ball.pos.x * sg;        /* the ball's distance from our goal line */
     if (from_own > tend_param(s, i, TDP_PRESS_LINE)) { *hold = 1; return fx_mul(s->pitch.length, T_PRESS_HOLD_GAP); }
-    return tend_param(s, i, TDP_PRESS_GAP);
+    fx gap = tend_param(s, i, TDP_PRESS_GAP);
+    int o = s->ball.owner;                                 /* a containing presser closes in once the carrier stops */
+    if (gap > FX(0.9) && o >= 0 && (fv2_len(s->players[o].vel) < T_PRESS_CONTAIN_V || s->players[o].ai_hold > T_PRESS_CONTAIN_T))
+        gap = FX(0.9);                                     /* (... or has had it a while: no endless jockeying) */
+    return gap;
 }
 
 /* ---------------- candidates: off the ball (D-030: the team plan gates the ball jobs) ---------------- */
