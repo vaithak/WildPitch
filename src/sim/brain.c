@@ -239,7 +239,8 @@ static void gen_off_ball(Ctx *x) {
             if (o->role == WP_ROLE_KEEPER || j == b->owner) continue;
             int mine = pl->mark[k] == j;
             if (!mine && dist(o->pos, spot) > fx_mul(FX(6.0), fx_div(s->pitch.length, FX(55.0)))) continue;
-            fv2 at = fv2_add(o->pos, fv2_scale(fv2_norm(fv2_sub(x->own_goal, o->pos)), FX(1.5)));
+            fx mgap = x->ps.on ? tend_param(s, x->i, TDP_MARK_GAP) : FX(1.5);   /* CP1.0 press bite: tight .. loose */
+            fv2 at = fv2_add(o->pos, fv2_scale(fv2_norm(fv2_sub(x->own_goal, o->pos)), mgap));
             if (!(c = add(x, AI_MARK, (int8_t)j, at))) break;
             c->f[F_COST] = dist(at, p->pos);
             c->f[F_THREAT] = FX_ONE - clampf(fx_div(dist(o->pos, x->own_goal), FX(30.0)), 0, FX_ONE);

@@ -187,6 +187,8 @@ enum { GKP_DEPTH_K = 0, GKP_DEPTH_MAX, GKP_CHIP_CAP, GKP_SWEEP_M, GKP_SWEEP_R, G
        TDP_PRESS_GAP,         /* the press point: this far goal-side of the ball (m; the old 0.9) */
        TDP_PRESS_TACKLE,      /* x the exposure he needs before he tackles */
        TDP_CPRESS_T,          /* counter-press window after losing it, s (the old 2.5) */
+       TDP_BLOCK_SHIFT,       /* his out-of-possession spot steps up (+) / drops off (-) by this x L */
+       TDP_MARK_GAP,          /* a marker stands this far goal-side of his man (m; the old 1.5) */
        TDP_RISK_FWD,          /* x PASS / THROUGH forward-gain weight */
        TDP_RISK_LANE,         /* x PASS / THROUGH lane weight */
        TDP_RISK_THROUGH,      /* + THROUGH bias (utility points) */

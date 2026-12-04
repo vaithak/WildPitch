@@ -63,6 +63,8 @@ fv2 shape_spot(const SimState *s, int team, int k) {
     fx bx = fx_mul(foc.x, sg), by = fx_mul(foc.y, sg);   /* ball in attack terms */
     fx sx = fx_div(s->pitch.length, f->ref_len), sy = fx_div(s->pitch.width, f->ref_wid);   /* pitch scale */
     fv2 a = block_spot(&f->in, f->slot[k], bx, by, sx, sy), d = block_spot(&f->out, f->slot[k], bx, by, sx, sy);
+    if (k > 0 && tend_any_outfield(s, team * s->n_per_side + k))   /* CP1.0 press height: his block steps up / drops off */
+        d.x += tend_param(s, team * s->n_per_side + k, TDP_BLOCK_SHIFT);
     fx w = s->plan[team].poss_fade;
     fv2 p = fv2_add(d, fv2_scale(fv2_sub(a, d), w));
     /* out of possession everyone but the striker gets goal-side of the ball (behind it), however deep it is */

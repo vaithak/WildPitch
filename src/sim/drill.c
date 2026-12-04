@@ -45,7 +45,7 @@ void drill_default(WpDrill *d, int drill) {
     switch (drill) {
     case WP_DRILL_KEEPER:    d->knob[0] = 1; d->knob[1] = 1; d->trainees = 1u << 0; break;   /* six-yard + through */
     case WP_DRILL_FINISHING: d->knob[0] = 2; d->knob[1] = 1; d->trainees = 1u << 6; break;   /* the striker */
-    case WP_DRILL_PRESSING:  d->knob[0] = 0; d->knob[1] = 1; d->trainees = 0x7Eu; break;     /* every outfielder */
+    case WP_DRILL_PRESSING:  d->knob[0] = 1; d->knob[1] = 1; d->trainees = 0x7Eu; break;     /* every outfielder */
     default:                 d->knob[0] = 1; d->knob[1] = 0; d->trainees = 0x7Eu; break;
     }
 }
@@ -246,7 +246,7 @@ static void finishing_scene(WpDrillRep *r, int index) {
     park_all(r);
     int side = coin(s);
     fx px, py;
-    if (wide) { px = U(s, FX(8.0), FX(14.0)); py = U(s, FX(9.0), FX(14.0)); }
+    if (wide) { px = U(s, FX(6.0), FX(12.0)); py = U(s, FX(6.5), FX(10.0)); }
     else { px = U(s, FX(12.0), FX(19.0)); py = U(s, 0, FX(3.0)); }
     fx dfx = U(s, FX(1.0), FX(3.0)), dfy = U(s, FX(3.0), FX(5.0));
     fx mx = U(s, FX(6.0), FX(9.0)), my = U(s, FX(1.0), FX(3.0));
@@ -456,17 +456,20 @@ static void judge_team(WpDrillRep *r) {
     /* rondo: we have it */
     int keep = r->d.knob[1] == 0;
     if (s->events & WP_EV_GOAL) { finish(r, s->score[0] ? WP_DO_BROKE : WP_DO_LOST, s->score[0] ? 80 : -80); return; }
-    if (ot == 1) { finish(r, WP_DO_LOST, keep ? -80 : -60); return; }
+    if (ot == 1) {                                        /* breaking lines accepts losing some: what it gained counts */
+        finish(r, WP_DO_LOST, keep ? -80 : -30 + (int32_t)(((int64_t)(r->best_x - r->start_x) * 5) >> FX_SHIFT));
+        return;
+    }
     if (ot == 0 && o != r->last_owner) { if (keep) r->reward += 10; r->last_owner = (int8_t)o; }
     if (ot == 0 && b->pos.x > r->best_x) r->best_x = b->pos.x;
     if (!keep && ot == 0 && b->pos.x > hl - third) {
-        finish(r, WP_DO_BROKE, 60 + (int32_t)(((int64_t)(r->best_x - r->start_x) * 25 / 10) >> FX_SHIFT));
+        finish(r, WP_DO_BROKE, 100 + (int32_t)(((int64_t)(r->best_x - r->start_x) * 5) >> FX_SHIFT));
         return;
     }
     if (s->phase != WP_PHASE_PLAY || r->t >= r->t_max) {
         int ours = s->phase == WP_PHASE_PLAY ? ot != 1 : (s->restart_team == 0);
-        int32_t prog = keep ? 0 : (int32_t)(((int64_t)(r->best_x - r->start_x) * 25 / 10) >> FX_SHIFT);
-        finish(r, ours ? WP_DO_KEPT : WP_DO_LOST, (ours ? (keep ? 30 : 0) : -40) + prog);
+        int32_t prog = keep ? 0 : (int32_t)(((int64_t)(r->best_x - r->start_x) * 5) >> FX_SHIFT);
+        finish(r, ours ? WP_DO_KEPT : WP_DO_LOST, (ours ? (keep ? 30 : 0) : (keep ? -40 : -20)) + prog);
     }
 }
 

@@ -22,6 +22,8 @@ typedef struct {
     int           n_tr;
     uint8_t       tr[WP_TEND_N];
     int32_t       delta16[WP_TEND_N]; /* the shared change so far, sixteenths of a byte */
+    int32_t       sum16[WP_TEND_N];   /* its running total over the second half (the result is that average) */
+    int32_t       n_sum;
     int32_t       r_plus;            /* the + variant's reward (while the - one runs) */
     WpTrainTend   res[WP_TEND_N];    /* per trained tendency (index into tr) */
     uint16_t      out_before[WP_DO_N], out_after[WP_DO_N];

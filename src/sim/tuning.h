@@ -615,6 +615,8 @@
 #define T_TDS_PRESS_GAP    {FX(2.6), FX(0.9), FX(0.6)}      /* press point goal-side of the ball, m: contains .. bites */
 #define T_TDS_PRESS_TACKLE {FX(1.40), FX(1.0), FX(0.80)}    /* x the exposure he waits for before tackling */
 #define T_TDS_CPRESS_T     {FX(0.5), FX(2.5), FX(4.5)}      /* counter-press window, s */
+#define T_TDS_BLOCK_SHIFT  {-FX(0.10), FX(0.0), FX(0.12)}   /* out of possession his spot moves this x L (-8 .. +9.6 m) */
+#define T_TDS_MARK_GAP     {FX(2.6), FX(1.5), FX(0.8)}      /* marking distance goal-side of his man, m */
 #define T_TDS_RISK_FWD     {FX(0.40), FX(1.0), FX(1.80)}    /* x PASS / THROUGH forward weight */
 #define T_TDS_RISK_LANE    {FX(1.40), FX(1.0), FX(0.65)}    /* x PASS / THROUGH lane weight */
 #define T_TDS_RISK_THROUGH {-FX(0.8), FX(0.0), FX(0.8)}     /* + THROUGH bias, utility points */

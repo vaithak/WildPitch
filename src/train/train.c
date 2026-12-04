@@ -123,6 +123,12 @@ static void next(WpTrain *t) {
         }
         t->rep++;
         t->variant = 0;
+        if (2 * t->rep > t->reps) {                   /* the second half: average where it has been (Polyak) */
+            for (int q = 0; q < t->n_tr; q++) t->sum16[q] += t->delta16[q];
+            t->n_sum++;
+        }
+        if (t->rep == t->reps && t->n_sum)            /* the result: settled, not the last random step */
+            for (int q = 0; q < t->n_tr; q++) t->delta16[q] = t->sum16[q] / t->n_sum;
         if (t->rep < t->reps) {
             variant(t, &c, probe_of(t, t->rep), +1);
             drill_rep_begin(&t->rr, &t->d, &c, mix(t->seed, (uint64_t)t->rep), t->rep);

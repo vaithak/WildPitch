@@ -5,8 +5,9 @@ _Last updated: 2026-12-04 by Claude session (CP1.0 training ground: stages 0-1 d
 ## CP1.0 "Training ground v1" (Phase 1, first checkpoint) - IN PROGRESS
 Owner answers in PLAYTEST_FEEDBACK (2026-12-02/04). Stages: 0 tendency table generalised (goldens unchanged) - **done**;
 1 drill engine + learning rule + keeper drill - **done** (`src/sim/drill.c`, `src/train/train.c`, `tools/train_cli.c`,
-`tests/test_train.c`); 2 finishing / pressing / rondo drills - next; 3 squad file + UI + cards; 4 calibration + the
-pressing gate test. Evidence so far (100 reps, seed 1, ~1-1.5 s each): through balls -> depth 80 / sweep 87 / range
+`tests/test_train.c`); 2 finishing / pressing / rondo drills - **done** (press height also moves the out-of-possession
+block, press bite the marking distance; Polyak-averaged result); 3 squad file + UI + cards - next; 4 calibration + the
+pressing gate test (`tests/press_metrics.h`, `tools/playtest/press_audit.c` written). Evidence so far (100 reps, seed 1, ~1-1.5 s each): through balls -> depth 80 / sweep 87 / range
 68 (a Neuer); chips from range -> depth 17 (a line keeper); six-yard crosses -> claim 87; penalty-spot crosses -> claim
 unchanged (the D-060 race gate never lets him go for them, at any byte).
 
