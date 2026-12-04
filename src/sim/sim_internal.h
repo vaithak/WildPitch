@@ -9,6 +9,7 @@
  *   restart.c throw-ins, corners, goal kicks: spot, taker, distance rule
  *   keeper.c  goalkeeper actions: dives (catch / parry along the body), claims (jump-catch / punch, CP0.7)
  *   keeper_ai.c  the AI keeper's decision: HOLD / SHOT / SWEEP candidates (CP0.7)
+ *   corner_ai.c  an AI-taken corner (D-064): runners' jobs and runs, the taker's delivery (zone x features x weights)
  *   style.c   tendencies (CP0.7): the per-player table, keeper presets, byte -> parameter mapping
  *   tackle.c  standing tackles (human J when they have the ball nearby; AI later)
  *   team_plan.c  team layer: ball-winner, cover, capped zonal markers, rest defence, support, runner
@@ -138,6 +139,17 @@ void team_steer_speed(const SimState *s, const WpPlayer *p, fv2 target, fx speed
 
 /* setpiece.c (CP0.3e): a receiving spot for player i at the pending/live throw-in or goal kick (1 = go there) */
 int  setpiece_spot(const SimState *s, int i, fv2 *at);
+int  setpiece_taker(const SimState *s);                   /* the (predicted) taker of the pending / live restart, -1 */
+
+/* corner_ai.c (D-064): an AI-taken corner. Jobs CK_* (runners, filled in the order SPOT, FAR, NEAR, SHORT) */
+enum { CK_NEAR = 0, CK_SPOT, CK_FAR, CK_SHORT, CK_JOBS };
+int  corner_ai_taker(const SimState *s, int team);       /* the taker of team's AI corner, not yet struck; -1 */
+int  corner_ai_spot(const SimState *s, int i, fv2 *at, int *job, fx *speed);   /* before the kick: his job, where he
+                                                            goes and how fast (waiting; from the cue his run) - 1 */
+int  corner_ai_run(const SimState *s, int i, fv2 *at, fx *speed);   /* the ball struck (ours, in the air): his run (1) */
+int  corner_ai_ready(const SimState *s, int taker);       /* every runner at his start spot */
+int  corner_ai_choose(SimState *s, int taker);            /* the delivery: choose + aim (one RNG draw), the cue (1) */
+void corner_ai_strike(SimState *s, int taker);            /* after the run-up: strike what was chosen */
 
 /* offside.c (D-041) */
 fx   offside_line(const SimState *s, int team);           /* attack-frame x a team-mate may not be beyond */
@@ -155,6 +167,8 @@ fx   lob_recv_dist(fx D, int head);                        /* ... T_LOB_RECV_Z (
 int  lob_snap(const SimState *s, int i, wp_angle dir, fx h);   /* meter release: the team-mate it snaps to, or -1 */
 fv2  lob_solve(const SimState *s, int r, wp_angle dir, fx h, fx d_min, int head, fx *vz, fv2 *meet, fx *t_meet);
 fv2  cross_solve(const SimState *s, int r, fx *vz, fv2 *meet, fx *t_meet);   /* AI driven cross into the box (D-051) */
+fv2  lob_solve_point(const SimState *s, fv2 P, int head, fx *vz, fv2 *meet, fx *t_meet);   /* down through the receiving /
+                                                            head height at P (an AI corner's zone, D-064) */
 
 /* clock.c (D-036) */
 void clock_step(SimState *s);

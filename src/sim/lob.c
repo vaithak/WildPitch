@@ -201,6 +201,32 @@ fv2 lob_solve(const SimState *s, int r, wp_angle dir, fx h, fx d_min, int head, 
     return fv2_scale(u, lt_at(LT_VH, D));
 }
 
+/* An AI corner's delivery (D-064): its own family - whipped, vz = T_CK_VZ_BASE + T_CK_VZ_PER_M x d (apex ~4-5 m, ~1.5 s
+ * in the air; the lob family's 30 m ball hangs ~2.5 s) - coming down through the receiving height (head: T_LOB_HEAD_Z)
+ * d away: the launch vh by bisection on the real flight (once per corner). */
+static fx ck_flight(fx d, int head, fx *vz, fx *t) {
+    fx z = head ? T_LOB_HEAD_Z : T_LOB_RECV_Z, lo = 0, hi = FX(40.0), got;
+    int ticks = 0;
+    *vz = T_CK_VZ_BASE + fx_mul(T_CK_VZ_PER_M, d);
+    for (int it = 0; it < 16; it++) {
+        fx mid = (lo + hi) / 2;
+        ball_flight_to(mid, *vz, 0, z, &got, &ticks);
+        if (got < d) lo = mid; else hi = mid;
+    }
+    ball_flight_to(hi, *vz, 0, z, &got, &ticks);
+    *t = FX_INT(ticks) / WP_TICK_HZ;
+    return hi;
+}
+
+fv2 lob_solve_point(const SimState *s, fv2 P, int head, fx *vz, fv2 *meet, fx *t_meet) {
+    fv2 from = s->ball.pos, d = fv2_sub(in_margins(s, P), from);
+    fx dl = fv2_len(d);
+    fv2 u = dl > FX(0.05) ? fv2_scale(d, fx_div(FX_ONE, dl)) : fv2_make(FX_ONE, 0);
+    fx vh = ck_flight(dl, head, vz, t_meet);
+    *meet = fv2_add(from, fv2_scale(u, dl));
+    return fv2_scale(u, vh);
+}
+
 /* a driven cross (D-051) from the ball's spot to team-mate r's predicted point, coming down through his head
  * (T_CROSS_Z) there; d clamped to [T_LOB_AI_MIN_D, lob_max_d]. Meeting point / time for the receive hand-off.
  * Returns a zero velocity when an opponent stands under its path (the caller lofts it instead). */

@@ -262,6 +262,8 @@ typedef struct {
     uint8_t  recv_away;              /* ticks the receiver's stick has pointed away from the meet (takeover rule) */
     uint8_t  recv_gone;              /* ticks with no reachable meeting point (ball has gone) */
     uint8_t  corner_ball;            /* D-058: the corner taker + 1 while his corner is in flight untouched (0 = none) */
+    uint8_t  ck_hist[2];             /* D-064: per team, its last two AI corner deliveries (corner_ai.c CKD_* + 1; low
+                                        nibble = the last, 0 = none) */
     fv2      recv_goal;              /* where the assisted receiver is steering this tick */
     fx       recv_speed;             /* ... and how fast (m/s) */
     /* intent buffer per seat (D-048): PASS / SHOOT / LOB pressed while the ball is still coming */

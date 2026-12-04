@@ -1,8 +1,27 @@
 # Status
 
-_Last updated: 2026-12-01 by Claude session (CP0.7 keepers: done, awaiting playtest)_
+_Last updated: 2026-12-04 by Claude session (D-064 AI corner delivery: done, awaiting playtest with CP0.7)_
 
-## Current checkpoint
+## D-064 AI corner delivery (owner: "fix the AI corner delivery next") - done, awaiting playtest
+New `src/sim/corner_ai.c`; goldens changed on purpose (5v5 `747c507d493ceff9`, 7v7 `3e7644f166fdc0d6`). Full table and
+the owner decisions in DECISIONS D-064. 720 x 5 min AI vs AI (WP_STATS=1 WP_RULES=3), both keepers Balanced, measured on
+the fixed harness (the restart taker is no longer nudged off the ball - that artifact sent ~17% of measured AI corners
+over the line; HEAD re-measured): corner goals 24.2% -> 9.1%; six-yard deliveries 75% -> 15% (zones: six 15 / near 10 /
+spot 23 / far 27 / edge 14 / short 11%); cross stop 21.7% -> 14.0%; goals 0.389 -> 0.355/min (open play 0.319 -> 0.328);
+lob completion 61% -> 51%. Human corner guard unchanged (37.5 / 34% headed first, goals 7.9 / 8.75%). bench_sim +1%.
+**Below the owner's 0.37 floor** (realistic corners cost ~0.035 goals/min, as D-063 predicted) - owner's call.
+
+### Playtest guide (D-064, AI corners)
+1. Give the AI corners (or watch AI vs AI): before the kick 3 runners wait ~9-13 m out (near-post man wide, penalty-
+   spot man at the edge, far-post man) and one stands short ~9 m along the line from the flag. The taker pauses
+   (~0.5 s run-up) and the runners go on that cue - they arrive with the ball instead of standing on the drop point.
+2. Deliveries vary: near-post flick zone, penalty spot, beyond the far post, to the edge man, a short corner (the
+   short man comes toward the flag and it's played along the ground), occasionally the six-yard area. Against a
+   Commander keeper the AI mostly goes short or to the edge; against Line / Balanced it goes into the box.
+3. Defenders now win most first headers; some deliveries are poor (over / short, missed by the runner).
+4. Your keeper (Balanced) comes for the odd six-yard ball; near-post headers and knock-downs are still the danger.
+
+## Current checkpoint (before D-064)
 **CP0.7 "Keepers who come out, with a style" (reports/Goalkeeper sweeping and claiming.md; owner answers in
 PLAYTEST_FEEDBACK 2026-11-20): done, awaiting the owner's playtest.** Stages per the report (0 refactor + measure, 1 style storage, 2 depth,
 3 claims, 4 sweeping, 5 1v1, 6 calibrate).

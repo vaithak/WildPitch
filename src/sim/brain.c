@@ -220,7 +220,8 @@ static void gen_off_ball(Ctx *x) {
     }
     if (escape && (c = add(x, AI_CHASE, -1, b->pos))) c->f[F_COST] = dball;
     /* our corner: attack the box - near post, penalty spot, far post (the cross is aimed at whoever's there) */
-    if (s->restart_kind == WP_RS_CORNER && s->restart_team == x->team && s->restart_taker != x->i) {
+    if (s->restart_kind == WP_RS_CORNER && s->restart_team == x->team && s->restart_taker != x->i &&
+        corner_ai_taker(s, x->team) < 0) {               /* (a human's corner; an AI corner's runners: corner_ai.c) */
         fx gx = x->opp_goal.x, side = s->restart_spot.y > 0 ? FX_ONE : -FX_ONE;
         static const fx bspot[3][2] = {{FX(3.5), FX(1.6)}, {FX(6.0), FX(0.0)}, {FX(4.5), -FX(2.2)}};
         for (int q = 0; q < 3; q++) {
@@ -436,7 +437,10 @@ void brain_input(SimState *s, int i, WpSeatInput *out) {
     /* the ball is dead between goal and kick-off: stand still. Before a set piece (OUT pause) everyone repositions
      * - the ball can't be played, so only movement matters */
     if (s->phase != WP_PHASE_PLAY && s->phase != WP_PHASE_OUT && s->phase != WP_PHASE_SETUP) { p->ai_act = AI_NONE; p->ai_hold = 0; return; }
-    if (s->phase == WP_PHASE_SETUP && i == s->restart_taker) return;   /* the sim walks him to the ball (D-044) */
+    if (s->phase == WP_PHASE_SETUP && i == s->restart_taker) {   /* the sim walks him to the ball (D-044) */
+        if (p->ai_act == AI_CK_TAKE) p->ai_act = AI_NONE;   /* (no corner cue left over from before) */
+        return;
+    }
     Ctx x;
     x.s = s; x.i = i; x.team = p->team; x.sg = team_dir(s, p->team); x.n = 0;
     x.hl = s->pitch.length / 2; x.hw = s->pitch.width / 2;
@@ -447,6 +451,10 @@ void brain_input(SimState *s, int i, WpSeatInput *out) {
     if (owner && p->role == WP_ROLE_KEEPER && p->ai_act >= AI_GK_SHOT) p->ai_act = AI_NONE;   /* his own job is over */
 
     if (owner && restart_is_taker(s, i)) {               /* taking a set piece (D-029) */
+        if (s->restart_kind == WP_RS_CORNER && p->ai_act == AI_CK_TAKE) {   /* D-064: his run-up, then the delivery */
+            if (p->ai_hold >= T_CK_RUNUP && p->action == WP_ACT_NONE) corner_ai_strike(s, i);
+            return;
+        }
         if (p->ai_hold < T_AI_RESTART_DELAY || p->action != WP_ACT_NONE) return;
         int best = -1; fx bs = 0;
         int corner = s->restart_kind == WP_RS_CORNER, throw_in = s->restart_kind == WP_RS_THROW;
@@ -462,11 +470,9 @@ void brain_input(SimState *s, int i, WpSeatInput *out) {
             do_kick(s, i, WP_KICK_SHOT, -1, tgt, T_AI_SHOT_POWER);
             return;
         }
-        if (corner && s->restart_ticks < T_AI_CORNER_WAIT) {   /* wait for two team-mates to get into the box */
-            int in_box = 0;
-            for (int j = x.team * s->n_per_side; j < (x.team + 1) * s->n_per_side; j++)
-                if (j != i && dist(s->players[j].pos, x.opp_goal) < FX(12.0)) in_box++;
-            if (in_box < 2) return;
+        if (corner) {                                     /* D-064: runners set, then the delivery (corner_ai.c) */
+            if (s->restart_ticks < T_AI_CORNER_WAIT && !corner_ai_ready(s, i)) return;
+            if (corner_ai_choose(s, i)) return;
         }
         for (int j = x.team * s->n_per_side; j < (x.team + 1) * s->n_per_side; j++) {
             const WpPlayer *q = &s->players[j];
@@ -492,6 +498,7 @@ void brain_input(SimState *s, int i, WpSeatInput *out) {
         k.kind = kind; k.dir = fx_atan2(d.y, d.x); k.to = (uint8_t)(best + 1); k.foot = 1;
         k.power = kind == WP_KICK_THROW ? T_THROW_SPEED : kind == WP_KICK_LOB ? 0 : T_PASS_SPEED;   /* lob: no meter */
         k.windup = kind == WP_KICK_PASS ? T_KICK_WINDUP_PASS : T_KICK_WINDUP_CHIP;
+        if (corner) p->ai_goal = p->ai_aim = s->players[best].pos;   /* (no runners: player.c's corner lob reads these) */
         sim_player_kick(s, i, &k);
         return;
     }
@@ -542,6 +549,18 @@ void brain_input(SimState *s, int i, WpSeatInput *out) {
             return;
         }
     }
+    {   /* our AI corner (D-064): wait at my job's start spot; run to its zone as he strikes it */
+        fv2 at;
+        int job;
+        fx v;
+        if (!owner && corner_ai_spot(s, i, &at, &job, &v)) {
+            p->ai_act = AI_CK_RUN;
+            p->ai_mate = (int8_t)job;
+            p->ai_goal = at;
+            team_steer_speed(s, p, at, dist(at, p->pos) < FX(0.3) ? 0 : v, out);
+            return;
+        }
+    }
     {   /* throw-in / goal kick for us: spread out to receive it (CP0.3e) */
         fv2 at;
         if (!owner && setpiece_spot(s, i, &at)) {
@@ -562,7 +581,8 @@ void brain_input(SimState *s, int i, WpSeatInput *out) {
 
     int lv = lvl(s, p->team);
     int decide = ((s->tick + (uint32_t)(i % s->n_per_side)) % LV_DECIDE[lv]) == 0   /* staggered by role: mirror-fair */ || p->ai_act == AI_NONE ||
-                 (owner && p->ai_act < AI_DRIBBLE) || (!owner && p->ai_act >= AI_DRIBBLE && p->ai_act != AI_KEEP);
+                 (owner && p->ai_act < AI_DRIBBLE) || (!owner && p->ai_act >= AI_DRIBBLE && p->ai_act != AI_KEEP &&
+                  p->ai_act != AI_CK_RUN);   /* (a corner runner heads a ball that comes to him on his beat, as his marker) */
     if (s->pass_target == i && p->ai_act != AI_RECEIVE) decide = 1;
     /* a ball coming in the air (D-051): the receiver, the team's ball-winner or a man right under it chooses its
      * contact (aerial_ai.c: head it at the earliest point, or let it drop to his planned touch - first time or
@@ -606,6 +626,15 @@ void brain_input(SimState *s, int i, WpSeatInput *out) {
         p->ai_intent = 0;
     }
     if (p->ai_act == AI_HEAD && (p->action == WP_ACT_JUMP_HEADER || p->action == WP_ACT_STAND_HEADER)) return;
+    {   /* our corner in the air (D-064): a runner who isn't playing it keeps attacking his zone */
+        fv2 at;
+        fx v;
+        if (!owner && corner_ai_run(s, i, &at, &v)) {
+            p->ai_goal = at;
+            team_steer_speed(s, p, at, dist(at, p->pos) < FX(0.3) ? 0 : v, out);
+            return;
+        }
+    }
     /* a pass by the other team has just been struck: defenders need a moment to react (keep doing what they were) */
     if (s->pass_target >= 0 && s->players[s->pass_from].team != p->team && s->pass_ticks < LV_PASS_REACT[lv]) decide = 0;
     if (decide) {

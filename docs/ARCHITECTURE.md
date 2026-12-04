@@ -49,6 +49,7 @@ src/sim/                DETERMINISTIC CORE — no SDL, no floats, no libm, no ma
   formation.c           ball-dependent formation blocks in/out of possession, blended by poss_fade -> shape_spot()
   offside.c             offside line / flags / call (D-041)
   setpiece.c            receiving spots for throw-ins and goal kicks (D-038)
+  corner_ai.c           an AI-taken corner (D-064): runners' jobs / timed runs, the taker's delivery (zone x features)
   clock.c               match clock (D-036): halves at 9x, stoppage time, half time / change of ends, full time
   stats.c               player stats (D-034): generation per slot, stat_k(), player_top_speed(), stamina_step()
   tackle.c              standing tackles (J near an opponent's ball; AI when the ball is exposed)

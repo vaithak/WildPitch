@@ -245,3 +245,8 @@ Format:
   shown on the keeper's card); no human rush button for now; realistic keeper fouls (a keeper who misses the ball and
   takes the striker in his box gives a penalty; an attacker jumping into a keeper catching in the air is a foul).
 - **Action:** CP0.7 keeper styles (staged per the report).
+
+## 2026-12-02 — after CP0.7 (corners)
+- **Request (verbatim):** "fix the AI corner delivery next"
+- **Action:** D-064 (AI corners delivered to varied zones with arriving runs; corner goals 24% -> 9% of AI corners on
+  the fixed harness; total goals 0.355/min, below the ~0.37 floor - trade-off in D-064 for the owner).

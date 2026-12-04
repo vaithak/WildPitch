@@ -357,7 +357,13 @@ static void contact(SimState *s, int i, const WpSeatInput *in) {
         int head = r >= 0 && fv2_len(fv2_sub(s->players[r].pos, goal)) < T_AI_CROSS_ZONE;   /* a cross / corner: to his
                                                           head - a seat's too since D-053 (owner: "a long kick for header") */
         b->vel = fv2_make(0, 0);
-        if (head && T_CROSS_DRIVEN) b->vel = cross_solve(s, r, &vz, &meet, &t_meet);   /* driven, to his head (D-051) */
+        if (ai && r >= 0 && s->restart_kind == WP_RS_CORNER && restart_is_taker(s, i)) {   /* an AI corner: to the zone the
+                                                          taker chose, with his error (D-064, corner_ai.c: ai_aim) */
+            head = fv2_len(fv2_sub(p->ai_aim, goal)) < T_AI_CROSS_ZONE;
+            b->vel = lob_solve_point(s, p->ai_aim, head, &vz, &meet, &t_meet);
+            meet = p->ai_goal;                            /* (his runner attacks the zone it was meant for) */
+        }
+        else if (head && T_CROSS_DRIVEN) b->vel = cross_solve(s, r, &vz, &meet, &t_meet);   /* driven, to his head (D-051) */
         if (!b->vel.x && !b->vel.y)                       /* (a man in the driven ball's way: loft it over him) */
             b->vel = lob_solve(s, r, p->kick.dir, p->kick.power, ai ? T_LOB_AI_MIN_D : 0, head, &vz, &meet, &t_meet);
         plan = WP_PLAN_RUN;                               /* the receiver runs to the drop point, in time */

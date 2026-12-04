@@ -94,7 +94,41 @@
 #define T_RESTART_MAX      600        /* a set piece not taken in 10 s is abandoned (ball live) */
 #define T_GOALKICK_DEPTH   FX(2.5)    /* goal kick spot: this far out from the goal line, centred */
 #define T_AI_RESTART_DELAY 40         /* AI takers line it up this long first ... */
-#define T_AI_CORNER_WAIT   420        /* ... and on a corner wait (up to 7 s, restart_ticks) for two team-mates in the box */
+#define T_AI_CORNER_WAIT   420        /* ... and on a corner wait (up to 7 s, restart_ticks) for his runners to be set */
+/* An AI-taken corner (D-064, corner_ai.c). Points are {depth from their goal line, across (+ = the corner's side)} as
+ * fractions of the pitch length (x 80 m in the comments). Runner jobs fill in this order: SPOT, FAR, NEAR, SHORT
+ * (n_per_side - 3 of them: 4 in 7v7, 2 in 5v5); each waits at his start spot and runs to his zone as the ball is struck. */
+#define T_CK_START  {{FX(0.110), FX(0.085)}, {FX(0.165), FX(0.015)}, {FX(0.115), FX(-0.025)}, {FX(0.030), FX(0.0)}}
+                                      /* start: NEAR 8.8 m out wide, SPOT at the edge 13.2 m, FAR 9.2 m, SHORT (y: see below) */
+#define T_CK_SHORT_IN      FX(0.115)  /* the short man stands this far in from the touchline (9.2 m from the flag) */
+#define T_CK_ZONE   {{FX(0.0625), FX(0.0675)}, {FX(0.105), FX(0.0)}, {FX(0.070), FX(-0.065)}, {FX(0.170), FX(0.070)}}
+                                      /* zone (the run's end): the near-post flick-on zone at the near corner of the six-yard
+                                       * box 5.0 / 5.4 m, the penalty spot 8.4 m, beyond the far post 5.6 / -5.2 m;
+                                       * SHORT's: the near edge of the box for second balls */
+#define T_CK_SIX           {FX(0.035), FX(0.010)}   /* the six-yard delivery (2.8 m out), to the NEAR runner */
+#define T_CK_SHOW_IN       FX(0.06)   /* ... and comes short to this (4.8 m from the flag) when it's his */
+#define T_CK_SET_TOL       FX(1.5)    /* the taker waits until every runner is this close to his start spot (m) */
+#define T_CK_RUNUP         30         /* the cue: he chooses, his runners go, and he strikes it this many ticks later */
+#define T_CK_EARLY         FX(0.15)   /* runs are timed to arrive this long (s) before the ball ... */
+#define T_CK_RUN_MIN       FX(2.0)    /* ... at least this fast (m/s) */
+#define T_CK_VZ_BASE       FX(6.75)   /* the delivery (lob.c, its own family): vz = BASE + PER_M x d (25 m: apex ~4.6 m) */
+#define T_CK_VZ_PER_M      FX(0.12)
+#define T_CK_ERR           FX(0.04)   /* delivery error: uniform +- this x L (3.2 m) along the ball's line ... */
+#define T_STAT_CK_ERR      FX(0.50)   /* ... x (1 - this * PASSING k) (D-034) */
+#define T_STAT_CK_LEN      FX(0.50)   /* the length feature x (1 - this * the taker's PASSING k): a good crosser goes long */
+#define T_CK_SPACE_CAP     FX(5.0)    /* features: room at the zone (nearest outfield defender, m) capped ... */
+#define T_CK_FREE_CAP      FX(3.0)    /* ... the receiver's own room, capped */
+#define T_CK_GK_FADE       FX(0.05)   /* keeper ownership: 1/2 at his claim radius (GKP_CLAIM_R), +- this x L (4 m) to 1 / 0 */
+/* weights (utility per unit): room at the zone, receiver's room, keeper ownership 0..1, threat (shot quality 0..1 from
+ * the zone, x (1 + T_STAT_AI_SHOOT x the receiver's SHOOTING k)), delivery length / 10 m; then a bias per delivery NEAR,
+ * SPOT, FAR, EDGE, SIX, SHORT */
+#define T_CK_W_SPACE       FX(0.15)
+#define T_CK_W_FREE        FX(0.15)
+#define T_CK_W_GK          FX(-2.0)
+#define T_CK_W_THREAT      FX(2.0)
+#define T_CK_W_LEN         FX(-0.3)
+#define T_CK_W_REPEAT      FX(-1.0)   /* REPEAT: 1 = the team's last delivery, 1/2 = the one before */
+#define T_CK_BIAS   {FX(0.0), FX(0.44), FX(0.20), FX(-0.34), FX(1.09), FX(-0.12)}
 
 /* ---- players ---- */
 #define T_ACCEL            FX(18.0)

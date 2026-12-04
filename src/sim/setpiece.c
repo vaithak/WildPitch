@@ -22,6 +22,8 @@ static int predicted_taker(const SimState *s) {
     return best;
 }
 
+int setpiece_taker(const SimState *s) { return s->restart_kind ? predicted_taker(s) : -1; }
+
 /* greedy: spots in order, each to the nearest eligible player (mask); 1 + spot if it's player i */
 static int assign(const SimState *s, int i, const fv2 *spot, int ns, const uint8_t *ok, fv2 *at) {
     fx hl = s->pitch.length / 2, hw = s->pitch.width / 2;

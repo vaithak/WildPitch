@@ -227,7 +227,9 @@ int main(void) {
      *    tools/playtest/aerial.c). 40 matches (~215 lobs, noise ~3%), gate 66%. CP0.7 stage 3: keepers claim crosses -
      *    the gate is on the lobs the other keeper did not take first (aerial_metrics.h LOB TAKEN BY THE KEEPER), and
      *    lower: he contests the rest too (attackers attack the ball early; he stands in the six-yard area), so on 480
-     *    matches completion on those is 61% (Balanced; Line 64%, baseline 65%). Gate 55% (~2 sd at 40 matches). */
+     *    matches completion on those is 61% (Balanced; Line 64%, baseline 65%). Gate 55% (~2 sd at 40 matches).
+     *    D-064: AI corners are delivered to zones the defenders contest (not the man nearest goal, whom nobody beat to
+     *    it): on 720 matches completion on lobs the keeper didn't take is 53% (Balanced; 51-61% by style). Gate 47%. */
     {
         AerialStats a; memset(&a, 0, sizeof a);
         for (int m = 0; m < 40; m++) {
@@ -253,7 +255,7 @@ int main(void) {
             }
         }
         aerial_print(&a);
-        CHECKF(a.lobs >= 120 && a.lobs_done * 100 >= (a.lobs - a.lobs_keeper) * 55, "AI lob completion %ld/%ld (keeper took %ld) below the baseline",
+        CHECKF(a.lobs >= 120 && a.lobs_done * 100 >= (a.lobs - a.lobs_keeper) * 47, "AI lob completion %ld/%ld (keeper took %ld) below the baseline",
                a.lobs_done, a.lobs, a.lobs_keeper);
         /* D-047: AI lobs <= 30 m whose first contact is our control attempt are controlled >= 80% (graded touches) */
         CHECKF(a.lobrx_try >= 30 && a.lobrx_ok * 100 >= a.lobrx_try * 80, "AI lob receptions controlled %ld/%ld", a.lobrx_ok, a.lobrx_try);

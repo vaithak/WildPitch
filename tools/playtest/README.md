@@ -47,3 +47,8 @@ CP0.7: `gk_audit.c [matches=240] [minutes=5] [jobs=8]` (keepers: depth by ball d
 actions outside the box per 90 keeper-minutes and per cross faced, 1v1s won, corner / open-play goals, keeper fouls,
 plus aerial.c's lob numbers; definitions frozen in `tests/gk_metrics.h`; forks `jobs` processes; `WP_STATS`,
 `WP_RULES`, `WP_SEED0`, `WP_GK_STYLE=line|balanced|sweeper|commander[,team 1's]`). 240 matches take ~14 s on 16 jobs.
+
+D-064: `gk_audit.c` and `corners_match.c` no longer nudge the man on the ball after a reset (the restart taker was
+pushed off it; ~17% of AI corners went over the line in the wind-up). `gk_audit` prints the corner delivery zones
+(tests/gk_metrics.h). AI corners in src/sim/corner_ai.c have compile-time hooks CK_TRACE / CK_SKIP / CK_BIAS: a harness
+can `#include "sim/corner_ai.c"` to dump candidate features, force a delivery or override the biases.

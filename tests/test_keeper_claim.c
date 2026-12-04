@@ -12,6 +12,12 @@
 #include "gk_scene.h"
 #include "sim/brain_internal.h"
 
+/* #3 drives the AI corner to its six-yard delivery (D-064: the taker otherwise avoids the area the keeper owns, so the
+ * claim order would be measured on balls none of them is asked to take): corner_ai.c built in with its CK_SKIP hook */
+static int force_six;
+#define CK_SKIP(z) (force_six && (z) != CKD_SIX)
+#include "sim/corner_ai.c"
+
 static GkScene G;
 
 /* run one delivery; returns 2 = caught by the keeper, 1 = punched / touched by him, 0 = not his; *claimed = he
@@ -69,7 +75,9 @@ int main(void) {
         CHECKF(held == runs, "held %d/%d", held, runs);
     }
     /* 3. style: AI-taken corners (tools/playtest/corner_ai.c's setup, 40 seeds, everyone but the taker nudged +-0.5 m at
-     *    the kick): the defending keeper's share of first touches orders Line < Balanced < Commander */
+     *    the kick), delivered to the six-yard area (D-064: forced, see CK_SKIP above): the defending keeper's share of
+     *    first touches orders Line < Balanced < Commander */
+    force_six = 1;
     {
         static const int STY[3] = {WP_GK_LINE, WP_GK_BALANCED, WP_GK_COMMANDER};
         static const char *NM[3] = {"Line", "Balanced", "Commander"};
@@ -110,6 +118,7 @@ int main(void) {
         }
         CHECKF(share[0] < share[1] && share[1] < share[2], "claim shares %d / %d / %d not ordered", share[0], share[1], share[2]);
     }
+    force_six = 0;
     /* 4. the foul on the keeper: a jumping attacker into him while he is up in the air for it (deliveries he jumps for;
      *    a standing claim has nobody to foul in the air) */
     {

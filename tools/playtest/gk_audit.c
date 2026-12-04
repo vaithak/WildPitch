@@ -1,6 +1,6 @@
 /* gk_audit.c - goalkeepers in AI vs AI matches (CP0.7): depth, crosses stopped, actions outside the box, 1v1s, corner
  * and open-play goals, fouls (tests/gk_metrics.h) plus lob completion (tests/aerial_metrics.h). Same match setup as
- * corners_match.c (seed = WP_SEED0 + m + 1, kick-off alternating, ball nudged, everyone nudged +-0.5 m after every
+ * corners_match.c (seed = WP_SEED0 + m + 1, kick-off alternating, ball nudged, everyone but the man on the ball nudged +-0.5 m after every
  * reset), split over `jobs` forked processes (results are identical for any job count).
  * usage: gk_audit [matches=240] [minutes=5] [jobs=8]   env: WP_STATS / WP_RULES / WP_SEED0, WP_FORMAT=5 (the game's 5v5), WP_GK_STYLE=a[,b] (stage 1+:
  *        line / balanced / sweeper / commander for team 0 [, team 1])
@@ -41,7 +41,9 @@ static void run_slice(int matches, int minutes, int jobs, int job, Res *r) {
                 for (int i = 0; i < 2 * s.n_per_side; i++) {
                     fx dx = (fx)wp_rng_range(&hr, (uint32_t)FX(1.0)) - FX(0.5);
                     fx dy = (fx)wp_rng_range(&hr, (uint32_t)FX(1.0)) - FX(0.5);
-                    s.players[i].pos = fv2_add(s.players[i].pos, fv2_make(dx, dy));
+                    if (i != s.ball.owner)          /* (D-064: not the restart taker on the ball - nudged off it,
+                                                       his corner was dragged over the line in the wind-up) */
+                        s.players[i].pos = fv2_add(s.players[i].pos, fv2_make(dx, dy));
                 }
             gk_update(&r->g, &gt, &s);
             aerial_update(&r->a, &at, &s);

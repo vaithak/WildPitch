@@ -1052,3 +1052,60 @@ keeper's card, no human rush button, realistic keeper fouls. Spec: reports/Goalk
   attack-direction coordinates didn't move it; the cause is not isolated (likely shared steering rounding exercised by
   keepers that now move from kick-off - untested). test_ai_match with both keepers Sweeper (mirrored) passes its
   possession / shot-difference gates (added as a third run).
+
+## D-064 — AI corner delivery: zones x features, runners on the taker's cue (2026-12-04, owner: "fix the AI corner delivery next")
+Before: the AI taker lobbed to the team-mate nearest goal, so AI corners dropped in the keeper's six-yard area and scored
+far above real football (2-5%). New `src/sim/corner_ai.c` (D-008 style); a human's corner is untouched (D-053 / D-058).
+- **Harness fix first (measurement):** gk_audit / corners_match nudged everyone +-0.5 m on every WP_EV_RESET, which
+  restart_place fires right after putting the taker on the ball - ~17% of measured AI corners were dragged over the line
+  in the wind-up. Now the man on the ball is not nudged. HEAD re-measured on the fixed harness (below); the CP0.7 numbers
+  (D-063: corner goals 18.9%, total 0.378) were on the old one, so D-063's six-yard softening was tuned to them.
+- **Runners:** n_per_side - 3 team-mates take jobs greedily (SPOT, FAR, NEAR, SHORT; 5v5: SPOT, FAR) and wait at start
+  spots (edge of the box 13 m; far 9 m; near 9 m wide; short 9 m from the flag). `AI_CK_RUN` (ai_mate = job).
+- **The cue:** when they are set (or T_AI_CORNER_WAIT) the taker chooses, then takes a 0.5 s run-up (`AI_CK_TAKE`,
+  T_CK_RUNUP); the runners go on the cue, timed (drag-free hang estimate) to arrive with the ball; on a short corner the
+  short man comes toward the flag inside the distance the defenders must keep. After the strike non-receiving runners keep
+  attacking their zones while the ball flies (`corner_ball`). A corner runner gets the bystander-header test on his
+  decision beat only (like his marker).
+- **Delivery choice:** NEAR (near-post flick zone, 5.0 / 5.4 m), SPOT (8.4 m), FAR (beyond the far post 5.6 / -5.2 m),
+  EDGE (to the spot man where he waits), SIX (2.8 m, to the near runner), SHORT (ground pass) x features: room at the zone
+  and the receiver's room (nearest outfield defender), the keeper's ownership of the zone (1/2 at his style's claim radius
+  GKP_CLAIM_R from where he stands, +-4 m), threat (shot quality x the receiver's SHOOTING), length (x (1 - 0.5 the taker's
+  PASSING): good crossers go long), REPEAT (SimState.ck_hist: the team's last two deliveries; it fills a padding byte,
+  hashed); per-zone biases fitted on dumped candidate features to a target mix. No dice in the choice: variety comes from
+  positions, stats and the keeper; ~0.7 corners per team per match means REPEAT rarely fires.
+- **Execution:** its own flight family (lob.c `lob_solve_point`: vz = 6.75 + 0.12 d, apex ~4.5 m, ~1.5 s; the lob
+  family's 30 m ball hung ~2.5 s and the defenders won every SPOT / FAR ball); one RNG draw: +-0.04 L along the line x
+  (1 - 0.5 PASSING k); the runner attacks the zone it was meant for (pass_meet = the intended point), so a poor ball is
+  missed. Tunables `T_CK_*` (tuning.h, pitch fractions).
+- **Measured (720 x 5 min, WP_STATS=1 WP_RULES=3, both keepers the style; fixed-harness HEAD in brackets):**
+
+| | Line | Balanced | Sweeper | Commander |
+|---|---|---|---|---|
+| Corner goals (5 s) | 7.9% [26.7] | 9.1% [24.2] | 7.3% [20.6] | 4.2% [1.1] |
+| Cross stop % (all / corners) | 9.7 / 12.4 [13.0 / 17.9] | 14.0 / 13.5 [21.7 / 25.1] | 12.5 / 9.2 [32.3 / 41.5] | 35.5 / 35.3 [71.1 / 94.5] |
+| Delivery zones six / near / spot / far / edge / short % | 21/11/37/31/0/0 | 15/10/23/27/14/11 [75/10/1/1/1/13] | 9/4/8/16/43/21 | 21/0/0/0/33/46 |
+| Goals / min total, open play | 0.385, 0.361 [0.416, 0.344] | 0.355, 0.328 [0.389, 0.319] | 0.363, 0.339 [0.386, 0.326] | 0.342, 0.329 [0.317, 0.314] |
+| Lob completion overall / not keeper-taken | 49 / 51% [62 / 65] | 51 / 53% [61 / 65] | 53 / 55% [56 / 62] | 54 / 61% [47 / 60] |
+
+  (HEAD's "short" 13% and some "near" were PASS fallbacks / balls near the flag.) Balanced attackers win ~30% of first
+  touches on crosses into the box. Open play is within +-15% for every style (+3% Balanced). Human corners (corner_duel,
+  240, WP_SEEDS=40): attackers head first 37.5 / 34% (was 37.5 / 34), goals 7.9 / 8.75% (7.5 / 8.75). bench_sim +1%.
+- **Not met / owner's call:**
+  - Total goals 0.355/min under Balanced, below the ~0.37 floor (realistic corners cost ~0.035/min, as D-063 said).
+    Not bought back with corners. What would raise open play (untested here): D-063's softened six-yard term no longer
+    buys goals (AI corners avoid that area); open-play levers are finishing (T_STAT_AI_SHOOT / aim error), fewer keeper 1v1 wins
+    (rush margin), or crosses from open play (AI_CROSS still targets the man nearest goal - same fix as corners).
+  - Corner goals 9.1% vs the 3-8% target: what remains is downstream of the delivery. The near-post zone converts
+    ~25-30% whatever the error or hang time (forced, 240 matches: 23-26%); traced goals are mostly second balls - a
+    defender's contested header drops to an attacker 4-6 m out - plus direct headers past a keeper held at goal centre
+    while the corner flies (keeper_ai corner spot). Follow-ups: defenders' headed clearances (distance / direction under
+    pressure), the keeper tracking the delivery. The near-post share is held at ~10% for this reason (real ~30%); with
+    near-post at ~30% Balanced corners score 13.6% (an alternative for the owner).
+  - Style ordering of cross stop: Line < Balanced < Commander holds; Sweeper (12.5%) now sits just under Balanced (14.0%)
+    - the taker reads both keepers' claim radius alike and the Sweeper faces more edge / short balls.
+- Tests: new `test_corner_ai` (96 matches: >= 3 zones >= 10%, none > 45%, six <= 20%, corner goals < 16% over >= 120,
+  attackers first 15-60%, runners moving at the strike >= 80%; 5v5 corners taken and lofted). Changed: `test_keeper_claim`
+  #3 forces the six-yard delivery (corner_ai.c built in with its CK_SKIP hook) - the taker now avoids balls the keeper
+  owns, so the claim order needs balls each style is asked to take; `test_lob` #6 gate 55 -> 47% (corner balls are now
+  contested: 53% on 720). Goldens updated on purpose (5v5 `747c507d493ceff9`, 7v7 `3e7644f166fdc0d6`).

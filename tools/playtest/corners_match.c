@@ -30,7 +30,9 @@ int main(int argc, char **argv) {
                 for (int i = 0; i < 2 * s.n_per_side; i++) {
                     fx dx = (fx)wp_rng_range(&hr, (uint32_t)FX(1.0)) - FX(0.5);
                     fx dy = (fx)wp_rng_range(&hr, (uint32_t)FX(1.0)) - FX(0.5);
-                    s.players[i].pos = fv2_add(s.players[i].pos, fv2_make(dx, dy));
+                    if (i != s.ball.owner)          /* (D-064: not the restart taker on the ball - nudged off it,
+                                                       his corner was dragged over the line in the wind-up) */
+                        s.players[i].pos = fv2_add(s.players[i].pos, fv2_make(dx, dy));
                 }
             if (s.events & WP_EV_GOAL) all_goals++;
             int corner = s.restart_kind == WP_RS_CORNER && s.phase == WP_PHASE_PLAY;

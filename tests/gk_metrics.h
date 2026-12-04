@@ -26,7 +26,15 @@
  *           (a smother); FOUL ON KEEPER = given for the keeper's team while he is in such an action (a jump).
  * Added in CP0.7 stage 5 (do not change the definitions above):
  *  - SMOTHER = the keeper starts WP_ACT_KEEPER_SMOTHER; SET = ticks he spends in AI_GK_SET-like 1v1 set (not tracked: AI
- *           state) - only smothers are counted, and smothers that won the ball (he is its last toucher 10 ticks on). */
+ *           state) - only smothers are counted, and smothers that won the ball (he is its last toucher 10 ticks on).
+ * Added for D-064 (AI corner delivery; do not change the definitions above):
+ *  - CORNER ZONE = where a taken corner was played to, read on the tick it counts as taken: the pass's meeting point
+ *           (s->pass_meet) when it has a receiver, else the ball. In attack-direction terms, x = distance from the goal
+ *           line, y' = across with + toward the corner's side; lengths as fractions of the pitch length L:
+ *           SHORT = not a lofted ball, or met more than 0.20 L from the goal line; SIX = within 0.065 L of the goal
+ *           centre (the keeper's six-yard term, T_GK_SIX_D + T_GK_SIX_W); EDGE = x > 0.125 L; NEAR = y' > 0.035 L;
+ *           FAR = y' < -0.035 L; SPOT = the rest (central, between the six-yard area and the edge). Goals per zone =
+ *           corner goals (5 s) by the zone of their corner. */
 #ifndef WP_GK_METRICS_H
 #define WP_GK_METRICS_H
 #include <stdio.h>
@@ -48,7 +56,10 @@ typedef struct {
     long ovo[2], ovo_shot[2], ovo_goal[2], ovo_touch[2], ovo_won[2];
     long goals, corners, corner_goals, shots, long_goals, fouls, pens, gk_fouls[2], fouls_on_gk[2];
     long smothers[2], smother_won[2];
+    long ck_zone[6], ck_zone_goal[6];                   /* D-064: GK_Z_* */
 } GkStats;
+enum { GK_Z_SIX = 0, GK_Z_NEAR, GK_Z_SPOT, GK_Z_FAR, GK_Z_EDGE, GK_Z_SHORT };
+static const char *const GK_Z_NAME[6] = {"six", "near", "spot", "far", "edge", "short"};
 
 typedef struct {
     int prev_owner, prev_last, prev_held;
@@ -59,7 +70,7 @@ typedef struct {
     /* 1v1 per defending team */
     int ov_left[2], ov_cool[2], ov_touch[2], ov_shot[2], ov_sc[2];
     /* corners */
-    int was_corner, corner_taker, cg_left, cg_team, cg_sc;
+    int was_corner, corner_taker, cg_left, cg_team, cg_sc, cg_zone;
     /* long shots */
     int ls_left, ls_team, ls_sc, ls_long;
     int sm_left[2];
@@ -77,6 +88,18 @@ static inline fx gk_depth(const SimState *s, int team, fv2 at) {
 }
 static inline fv2 gk_goal(const SimState *s, int team) { return fv2_make(-team_dir(s, team) * (s->pitch.length / 2), 0); }
 static inline double gk_d(fx v) { return (double)v / 65536.0; }
+
+/* the zone a corner by `team` from the side of `spot` was played to (D-064 definition above) */
+static inline int gk_corner_zone(const SimState *s, int team, fv2 spot, int lofted, fv2 to) {
+    fx L = s->pitch.length, sg = FX_INT(team_dir(s, team));
+    fx x = L / 2 - fx_mul(to.x, sg), y = spot.y > 0 ? to.y : -to.y;
+    if (!lofted || x > fx_mul(L, FX(0.20))) return GK_Z_SHORT;
+    if (fv2_len(fv2_make(x, to.y)) < fx_mul(L, FX(0.065))) return GK_Z_SIX;
+    if (x > fx_mul(L, FX(0.125))) return GK_Z_EDGE;
+    if (y > fx_mul(L, FX(0.035))) return GK_Z_NEAR;
+    if (y < -fx_mul(L, FX(0.035))) return GK_Z_FAR;
+    return GK_Z_SPOT;
+}
 static inline long gk_mm(fx v) { return (long)(((int64_t)v * 1000) >> 16); }
 
 /* call once after every sim_step */
@@ -148,11 +171,16 @@ static inline void gk_update(GkStats *a, GkTrack *t, const SimState *s) {
         a->corners++;
         t->cg_left = 300; t->cg_team = team; t->cg_sc = s->score[team];
         a->corner_n[d]++; a->corner_mm[d] += gk_mm(gk_depth(s, d, s->players[gk_index(s, d)].pos));
+        const WpPlayer *tk = &s->players[t->corner_taker];
+        int lofted = tk->kick.kind == WP_KICK_LOB;
+        fv2 to = s->pass_target >= 0 ? s->pass_meet : s->ball.pos;
+        t->cg_zone = gk_corner_zone(s, team, tk->pos, lofted, to);
+        a->ck_zone[t->cg_zone]++;
     }
     t->was_corner = corner;
     if (ev & WP_EV_GOAL) {
         a->goals++;
-        if (t->cg_left > 0 && t->cg_team >= 0 && s->score[t->cg_team] > t->cg_sc) { a->corner_goals++; t->cg_left = 0; }
+        if (t->cg_left > 0 && t->cg_team >= 0 && s->score[t->cg_team] > t->cg_sc) { a->corner_goals++; a->ck_zone_goal[t->cg_zone]++; t->cg_left = 0; }
     }
     if (t->cg_left > 0) t->cg_left--;
     /* ---- fouls ---- */
@@ -303,6 +331,9 @@ static inline void gk_print(const GkStats *a, int mask) {
                " (%.2f per 100 shots); fouls %ld, penalties %ld\n", a->goals, (double)a->goals / mins, a->goals - a->corner_goals,
                (double)(a->goals - a->corner_goals) / mins, a->corners, a->corner_goals, gk_pct(a->corner_goals, a->corners), a->shots,
                a->long_goals, gk_pct(a->long_goals, a->shots), a->fouls, a->pens);
+        printf("  corner zones (D-064):");
+        for (int z = 0; z < 6; z++) printf(" %s %.1f%% (goals %ld)", GK_Z_NAME[z], gk_pct(a->ck_zone[z], a->corners), a->ck_zone_goal[z]);
+        printf("\n");
     }
 }
 #endif
