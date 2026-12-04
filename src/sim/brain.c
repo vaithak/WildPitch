@@ -54,10 +54,26 @@ static const fx W[AI_N][NF] = {
 
 typedef struct { uint8_t act; int8_t mate; fv2 at; fx f[NF]; fx score; } Cand;
 
+/* A player's trained tendencies (CP1.0, D-065) as the multipliers / biases they put on W - THE hook where a player's
+ * own preferences enter the utility (a learned brain later adds its score here too). on = 0: every byte at instinct,
+ * W is used untouched (bit-identical to the pre-CP1.0 sim). */
+typedef struct { int on; fx shoot_k, risk_fwd, risk_lane, risk_through, sup_open, sup_ring; } Pers;
+static void pers_of(const SimState *s, int i, Pers *ps) {
+    ps->on = tend_any_outfield(s, i);
+    if (!ps->on) return;
+    ps->shoot_k = tend_param(s, i, TDP_SHOOT_K);
+    ps->risk_fwd = tend_param(s, i, TDP_RISK_FWD);
+    ps->risk_lane = tend_param(s, i, TDP_RISK_LANE);
+    ps->risk_through = tend_param(s, i, TDP_RISK_THROUGH);
+    ps->sup_open = tend_param(s, i, TDP_SUP_OPEN);
+    ps->sup_ring = tend_param(s, i, TDP_SUP_RING);
+}
+
 #define MAX_CAND 40
 
 typedef struct {
     const SimState *s;
+    Pers ps;
     int i, team, sg, n;
     fx hl, hw;
     fv2 own_goal, opp_goal;
@@ -144,6 +160,16 @@ static int run_go(const Ctx *x) {
     return o >= 0 && o != x->i && s->players[o].team == x->team && nearest_opp(x, s->ball.pos) > T_AI_RUN_GO_SPACE;
 }
 
+/* Pressing tendencies (CP1.0, D-065): how far goal-side of the carrier's ball player i stands when he presses it, and
+ * whether he only holds there (the carrier is beyond his press line: a block, no tackle). Instinct: 0.9 m, anywhere. */
+static fx press_gap(const SimState *s, int i, int sg, int *hold) {
+    *hold = 0;
+    if (!tend_any_outfield(s, i)) return FX(0.9);
+    fx from_own = s->pitch.length / 2 + s->ball.pos.x * sg;        /* the ball's distance from our goal line */
+    if (from_own > tend_param(s, i, TDP_PRESS_LINE)) { *hold = 1; return fx_mul(s->pitch.length, T_PRESS_HOLD_GAP); }
+    return tend_param(s, i, TDP_PRESS_GAP);
+}
+
 /* ---------------- candidates: off the ball (D-030: the team plan gates the ball jobs) ---------------- */
 static void set_home(Ctx *x, Cand *c, fv2 spot) {
     if (c && c->f[F_ROLE] == 0) c->f[F_HOME] = fx_mul(dist(c->at, spot), leash(x));
@@ -175,6 +201,12 @@ static void gen_off_ball(Ctx *x) {
     if (!attacking) {
         fv2 goal_dir = fv2_norm(fv2_sub(x->own_goal, b->pos));
         int counterpress = pl->trans_ticks < T_PLAN_COUNTERPRESS && pl->last_poss == 0;
+        if (x->ps.on) {                                   /* CP1.0: his own counter-press window; a high press in pairs */
+            fx win = tend_param(s, x->i, TDP_CPRESS_T);
+            counterpress = (int32_t)pl->trans_ticks * FX_ONE < win * WP_TICK_HZ && pl->last_poss == 0;
+            if (role == WP_PR_COVER && b->owner >= 0 && s->pitch.length / 2 - b->pos.x * x->sg < tend_param(s, x->i, TDP_PRESS_JOIN))
+                counterpress = 1;
+        }
         if (b->owner < 0) {                               /* loose: the winner goes; the cover drops goal-side */
             if (role == WP_PR_WIN || escape) {
                 Meet m = meet_choose(s, p, fv2_make(0, 0), 0);
@@ -185,7 +217,9 @@ static void gen_off_ball(Ctx *x) {
             }
         } else if (!b->held && !s->restart_kind) {        /* they have it: winner presses (and the cover, briefly) */
             if (role == WP_PR_WIN || (role == WP_PR_COVER && counterpress) || dball < FX(2.0)) {
-                if ((c = add(x, AI_PRESS, -1, fv2_add(b->pos, fv2_scale(goal_dir, FX(0.9)))))) {
+                int hold;
+                fx gap = press_gap(s, x->i, x->sg, &hold);
+                if ((c = add(x, AI_PRESS, -1, fv2_add(b->pos, fv2_scale(goal_dir, gap))))) {
                     c->f[F_COST] = dist(c->at, p->pos);
                     c->f[F_ROLE] = role == WP_PR_WIN || role == WP_PR_COVER ? FX_ONE : 0;
                 }
@@ -273,8 +307,10 @@ static void gen_off_ball(Ctx *x) {
         static const int16_t ang[3] = {0, 45, -45};
         fv2 fwd = fv2_make(FX_INT(x->sg), 0);
         for (int a = 0; a < 3; a++) {
+            fx ring = fx_mul(FX(9.0), fx_div(s->pitch.length, FX(55.0)));
+            if (x->ps.on) ring = fx_mul(ring, x->ps.sup_ring);   /* CP1.0: comes short .. offers wide */
             fv2 at = in_pitch(x, fv2_add(b->pos, fv2_scale(fv2_from_angle((wp_angle)(fx_atan2(fwd.y, fwd.x) +
-                              DEG_TO_ANG(ang[a])), FX_ONE), fx_mul(FX(9.0), fx_div(s->pitch.length, FX(55.0))))), FX(1.5));
+                              DEG_TO_ANG(ang[a])), FX_ONE), ring)), FX(1.5));
             if (!(c = add(x, AI_SUPPORT, -1, at))) break;
             c->f[F_FWD] = (at.x - b->pos.x) * x->sg;
             c->f[F_OPEN] = nearest_opp(x, at);
@@ -390,9 +426,24 @@ static void gen_on_ball(Ctx *x) {
     }
 }
 
-static fx score(const Cand *c, const WpPlayer *p) {
-    fx u = 0;
-    for (int k = 0; k < NF; k++) u += fx_mul(W[c->act][k], c->f[k]);
+/* W for this candidate with the player's tendencies on it (CP1.0): the one place they enter the utility */
+static const fx *weights(const Cand *c, const Pers *ps, fx *buf) {
+    if (!ps->on) return W[c->act];
+    for (int k = 0; k < NF; k++) buf[k] = W[c->act][k];
+    switch (c->act) {
+    case AI_SHOOT:   buf[F_THREAT] = fx_mul(buf[F_THREAT], ps->shoot_k); break;
+    case AI_THROUGH: buf[F_BIAS] += ps->risk_through; /* fall through */
+    case AI_PASS:    buf[F_FWD] = fx_mul(buf[F_FWD], ps->risk_fwd); buf[F_LANE] = fx_mul(buf[F_LANE], ps->risk_lane); break;
+    case AI_SUPPORT: buf[F_OPEN] = fx_mul(buf[F_OPEN], ps->sup_open); buf[F_LANE] = fx_mul(buf[F_LANE], ps->sup_open); break;
+    default: break;
+    }
+    return buf;
+}
+
+static fx score(const Cand *c, const WpPlayer *p, const Pers *ps) {
+    fx u = 0, buf[NF];
+    const fx *w = weights(c, ps, buf);
+    for (int k = 0; k < NF; k++) u += fx_mul(w[k], c->f[k]);
     if (c->act == p->ai_act && dist(c->at, p->ai_goal) < FX(2.0) && c->mate == p->ai_mate) u += T_AI_COMMIT;
     if (c->act == AI_RUN) u -= fx_mul(T_AI_TIRED_RUN, FX_ONE - p->stamina);   /* runs cost legs (0 when fresh) */
     return u;
@@ -443,6 +494,7 @@ void brain_input(SimState *s, int i, WpSeatInput *out) {
     }
     Ctx x;
     x.s = s; x.i = i; x.team = p->team; x.sg = team_dir(s, p->team); x.n = 0;
+    pers_of(s, i, &x.ps);
     x.hl = s->pitch.length / 2; x.hw = s->pitch.width / 2;
     x.own_goal = fv2_make(-x.hl * x.sg, 0);
     x.opp_goal = fv2_make(x.hl * x.sg, 0);
@@ -641,7 +693,7 @@ void brain_input(SimState *s, int i, WpSeatInput *out) {
         if (owner) gen_on_ball(&x); else gen_off_ball(&x);
         int best = -1; fx bs = 0;
         for (int k = 0; k < x.n; k++) {
-            x.c[k].score = score(&x.c[k], p);
+            x.c[k].score = score(&x.c[k], p, &x.ps);
             if (best < 0 || x.c[k].score > bs) { best = k; bs = x.c[k].score; }   /* tie -> first generated */
         }
         if (best >= 0) {
@@ -661,9 +713,16 @@ void brain_input(SimState *s, int i, WpSeatInput *out) {
             fx err = T_AI_AIM_ERR + fx_mul(dist(b->pos, x.opp_goal), T_AI_AIM_ERR_M);
             if (nearest_opp(&x, b->pos) < FX(2.0)) err += T_AI_AIM_ERR_PRESS;
             err = fx_mul(err, FX_ONE - fx_mul(T_STAT_SHOT_AIM, stat_k(s, i, WP_STAT_SHOOTING)));   /* D-034 */
+            fx power = T_AI_SHOT_POWER;
+            if (x.ps.on) {                                /* CP1.0 placement: nearer the post and softer, or a drive */
+                tgt.y = tgt.y > 0 ? fx_mul(s->pitch.goal_width, tend_param(s, i, TDP_PLACE_AIM))
+                                  : -fx_mul(s->pitch.goal_width, tend_param(s, i, TDP_PLACE_AIM));
+                power = tend_param(s, i, TDP_PLACE_POWER);
+                err = fx_mul(err, tend_param(s, i, TDP_PLACE_ERR));
+            }
             fx dy = wp_rng_fx_signed(&s->rng, err);
             tgt.y += dy;
-            do_kick(s, i, WP_KICK_SHOT, -1, tgt, T_AI_SHOT_POWER);
+            do_kick(s, i, WP_KICK_SHOT, -1, tgt, power);
         }
         else if (p->ai_act == AI_CROSS) do_kick(s, i, WP_KICK_LOB, p->ai_mate, s->players[p->ai_mate].pos, 0);
         else do_kick(s, i, p->ai_act == AI_THROUGH ? WP_KICK_THROUGH : WP_KICK_PASS, p->ai_mate,
@@ -686,14 +745,17 @@ void brain_input(SimState *s, int i, WpSeatInput *out) {
     }
     case AI_PRESS: {
         if (b->owner < 0 || s->players[b->owner].team == p->team) break;
-        fv2 at = fv2_add(b->pos, fv2_scale(fv2_norm(fv2_sub(x.own_goal, b->pos)), FX(0.9)));
+        int hold;
+        fx gap = press_gap(s, i, x.sg, &hold);
+        fv2 at = fv2_add(b->pos, fv2_scale(fv2_norm(fv2_sub(x.own_goal, b->pos)), gap));
         p->ai_goal = at;
         /* tackle when the carrier's ball is exposed (away from his feet) right in front of me */
         fx db = dist(b->pos, p->pos), exposed = dist(b->pos, s->players[b->owner].pos);
         fv2 face = fv2_from_angle(p->facing, FX_ONE);
         fx need = fv2_len(s->players[b->owner].vel) < FX(2.0) ? T_AI_TACKLE_SHIELD : LV_EXPOSED[lv];
         need = fx_mul(need, FX_ONE - fx_mul(T_STAT_TACKLE_READ, stat_k(s, i, WP_STAT_TACKLING)));   /* D-034 */
-        if (decide && p->action == WP_ACT_NONE && db < T_AI_TACKLE_DIST && exposed > need &&   /* at his decision beat */
+        if (x.ps.on) need = fx_mul(need, tend_param(s, i, TDP_PRESS_TACKLE));   /* CP1.0: bites early .. waits */
+        if (!hold && decide && p->action == WP_ACT_NONE && db < T_AI_TACKLE_DIST && exposed > need &&   /* at his decision beat */
             fv2_dot(face, fv2_sub(b->pos, p->pos)) > 0) {
             tackle_start(s, i);
             return;

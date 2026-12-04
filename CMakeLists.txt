@@ -32,6 +32,12 @@ target_compile_options(wp_sim PRIVATE ${WP_WARN})
 # PUBLIC: inline maths in sim headers must wrap identically in every target that includes them.
 target_compile_options(wp_sim PUBLIC -fwrapv)
 
+# Training (CP1.0): drills run headless + the learning rule. No SDL, integers only (deterministic like the sim).
+file(GLOB WP_TRAIN_SRC CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/train/*.c)
+add_library(wp_train STATIC ${WP_TRAIN_SRC})
+target_link_libraries(wp_train PUBLIC wp_sim)
+target_compile_options(wp_train PRIVATE ${WP_WARN})
+
 # ---------------------------------------------------------------------------
 # Game executable (SDL3 vendored + static)
 # ---------------------------------------------------------------------------
@@ -49,7 +55,7 @@ if(WP_BUILD_GAME)
 
   file(GLOB WP_GAME_SRC CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/game/*.c)
   add_executable(wildpitch ${WP_GAME_SRC})
-  target_link_libraries(wildpitch PRIVATE wp_sim SDL3::SDL3-static m)
+  target_link_libraries(wildpitch PRIVATE wp_train wp_sim SDL3::SDL3-static m)
   target_compile_options(wildpitch PRIVATE ${WP_WARN})
 endif()
 
@@ -62,7 +68,7 @@ if(WP_BUILD_TESTS)
   foreach(src ${WP_TEST_SRC})
     get_filename_component(name ${src} NAME_WE)
     add_executable(${name} ${src})
-    target_link_libraries(${name} PRIVATE wp_sim m)
+    target_link_libraries(${name} PRIVATE wp_train wp_sim m)
     target_compile_options(${name} PRIVATE ${WP_WARN})
     add_test(NAME ${name} COMMAND ${name} WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   endforeach()
@@ -75,6 +81,9 @@ if(WP_BUILD_TESTS)
     add_test(NAME settings COMMAND wildpitch --check-settings)  # settings.cfg round trip, old files, menu rows
     add_test(NAME sfx COMMAND wildpitch --check-sfx)            # a ruled AI match -> the sounds asked for
   endif()
+  add_executable(train_cli ${CMAKE_SOURCE_DIR}/tools/train_cli.c)   # a training session from the shell (CP1.0)
+  target_link_libraries(train_cli PRIVATE wp_train wp_sim)
+  target_compile_options(train_cli PRIVATE ${WP_WARN})
   add_executable(bench_sim ${CMAKE_SOURCE_DIR}/tests/bench_sim.c)
   target_link_libraries(bench_sim PRIVATE wp_sim)
   target_compile_options(bench_sim PRIVATE ${WP_WARN})

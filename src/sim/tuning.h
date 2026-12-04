@@ -603,6 +603,33 @@
 #define T_GKS_PUNCH_D   {FX(0.6), FX(1.6), FX(3.0)}              /* he catches only with no opponent this close (m) */
 #define T_GKS_SET_D     {FX(0.025), FX(0.0525), FX(0.0875)}      /* 1v1 set depth 2.0 / 4.2 / 7.0 m */
 #define T_GKS_RUSH_M    {FX(0.40), FX(0.08), FX(0.0)}            /* RUSH: margin (s) he needs on a loose touch */
+/* outfield tendency parameters (style.c, CP1.0, D-065): byte 0 / 50 (instinct = the pre-CP1.0 constant) / 100. A
+ * drill moves the byte; the byte moves only these weights / thresholds of a decision. Lengths: fractions of the pitch
+ * length (x 80 m for the 7v7 metres). */
+#define T_TDS_SHOOT_K      {FX(0.55), FX(1.0), FX(1.60)}    /* x SHOOT's threat weight: passes it on .. shoots on sight */
+#define T_TDS_PLACE_AIM    {FX(0.24), FX(0.38), FX(0.46)}   /* target off centre, x goal width (0.5 = the post) */
+#define T_TDS_PLACE_POWER  {FX(28.0), FX(24.0), FX(19.0)}   /* AI shot speed, m/s: laced drive .. side-foot */
+#define T_TDS_PLACE_ERR    {FX(1.20), FX(1.0), FX(0.80)}    /* x the AI aim error */
+#define T_TDS_PRESS_LINE   {FX(0.45), FX(1.10), FX(1.10)}   /* presses a carrier within this x L of our goal (< 50: a block) */
+#define T_TDS_PRESS_JOIN   {FX(0.0), FX(0.0), FX(0.50)}     /* > 50: the cover presses too within this x L of THEIR goal */
+#define T_TDS_PRESS_GAP    {FX(2.6), FX(0.9), FX(0.6)}      /* press point goal-side of the ball, m: contains .. bites */
+#define T_TDS_PRESS_TACKLE {FX(1.40), FX(1.0), FX(0.80)}    /* x the exposure he waits for before tackling */
+#define T_TDS_CPRESS_T     {FX(0.5), FX(2.5), FX(4.5)}      /* counter-press window, s */
+#define T_TDS_RISK_FWD     {FX(0.40), FX(1.0), FX(1.80)}    /* x PASS / THROUGH forward weight */
+#define T_TDS_RISK_LANE    {FX(1.40), FX(1.0), FX(0.65)}    /* x PASS / THROUGH lane weight */
+#define T_TDS_RISK_THROUGH {-FX(0.8), FX(0.0), FX(0.8)}     /* + THROUGH bias, utility points */
+#define T_TDS_SUP_RING     {FX(0.60), FX(1.0), FX(1.40)}    /* x the near-support ring (9 m on a 55 m pitch) */
+#define T_TDS_SUP_OPEN     {FX(0.50), FX(1.0), FX(1.60)}    /* x SUPPORT's openness / lane weights */
+/* the learning rule (src/train/train.c, D-067): integers only. Each rep plays one scene twice, the probed tendency
+ * T_TRAIN_PROBE bytes above and below where training has it now; the shared change moves by the reward difference
+ * (tenths of a point) x T_TRAIN_LR_NUM / T_TRAIN_LR_DEN sixteenths of a byte, at most T_TRAIN_STEP_MAX a rep. */
+#define T_TRAIN_PROBE      20
+#define T_TRAIN_LR_NUM     32
+#define T_TRAIN_LR_DEN     25
+#define T_TRAIN_STEP_MAX   128        /* 8 bytes */
+#define T_TRAIN_EVAL_MIN   12         /* before / after check: this many fresh scenes each way ... */
+#define T_TRAIN_EVAL_MAX   40         /* ... up to this (half the reps) */
+#define T_PRESS_HOLD_GAP   FX(0.075)  /* beyond his press line the winner holds this x L goal-side of the carrier (6 m) */
 
 /* ---- kicks ---- */
 #define T_CHARGE_MAX_TICKS 36         /* full power after 0.6 s */

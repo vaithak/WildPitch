@@ -176,10 +176,28 @@ void clock_add_stoppage(SimState *s, int game_seconds);
 
 /* style.c (CP0.7, D-059): tendencies -> decision parameters */
 enum { GKP_DEPTH_K = 0, GKP_DEPTH_MAX, GKP_CHIP_CAP, GKP_SWEEP_M, GKP_SWEEP_R, GKP_CLAIM_M, GKP_CLAIM_R, GKP_CLAIM_SIX,
-       GKP_PUNCH_D, GKP_SET_D, GKP_RUSH_M, GKP_N };
-void tend_init(SimState *s, const WpMatchConfig *cfg);       /* presets from the config; MIRRORED copies team 0 */
-fx   gk_param(const SimState *s, int i, int which);          /* player i's GKP_* (metres / seconds / slope) */
+       GKP_PUNCH_D, GKP_SET_D, GKP_RUSH_M, GKP_N,
+       /* CP1.0 (D-065): outfield parameters (tuning.h T_TDS_*); at byte 50 each is the pre-CP1.0 constant */
+       TDP_SHOOT_K = GKP_N,   /* x the SHOOT candidate's threat weight */
+       TDP_PLACE_AIM,         /* shot target: this x the goal width off centre (the old 0.38) */
+       TDP_PLACE_POWER,       /* AI shot speed, m/s (the old 24) */
+       TDP_PLACE_ERR,         /* x the AI aim error (side-foot placement is truer, a laced drive wilder) */
+       TDP_PRESS_LINE,        /* he presses a carrier within this x the length of our goal line (>= 1: anywhere) */
+       TDP_PRESS_JOIN,        /* the cover joins the press when the carrier is within this x the length of HIS goal */
+       TDP_PRESS_GAP,         /* the press point: this far goal-side of the ball (m; the old 0.9) */
+       TDP_PRESS_TACKLE,      /* x the exposure he needs before he tackles */
+       TDP_CPRESS_T,          /* counter-press window after losing it, s (the old 2.5) */
+       TDP_RISK_FWD,          /* x PASS / THROUGH forward-gain weight */
+       TDP_RISK_LANE,         /* x PASS / THROUGH lane weight */
+       TDP_RISK_THROUGH,      /* + THROUGH bias (utility points) */
+       TDP_SUP_RING,          /* x the near-support ring radius (9 m on 55 m) */
+       TDP_SUP_OPEN,          /* x SUPPORT's openness / lane weights */
+       TDP_N };
+void tend_init(SimState *s, const WpMatchConfig *cfg);       /* presets from the config; MIRRORED copies team 0; squads */
+fx   gk_param(const SimState *s, int i, int which);          /* player i's GKP_* / TDP_* (metres / seconds / slope) */
 fx   gk_param_at(int which, int byte, fx pitch_len);         /* the mapping itself (tests) */
+#define tend_param gk_param
+int  tend_any_outfield(const SimState *s, int i);            /* any CP1.0 byte off 50 (else every read is the old constant) */
 
 /* stats.c (D-034) */
 void stats_init(SimState *s, uint8_t mode);

@@ -41,9 +41,9 @@ int main(void) {
                tod(gk_param(&s, 0, GKP_CHIP_CAP)), tod(gk_param(&s, 0, GKP_SWEEP_M)), tod(gk_param(&s, 0, GKP_SWEEP_R)),
                tod(gk_param(&s, 0, GKP_CLAIM_M)), tod(gk_param(&s, 0, GKP_CLAIM_R)), tod(gk_param(&s, 0, GKP_PUNCH_D)),
                tod(gk_param(&s, 0, GKP_SET_D)), tod(gk_param(&s, 0, GKP_RUSH_M)));
-        uint8_t by[WP_TEND_N];
+        uint8_t by[WP_TEND_GK_N];
         sim_gk_preset_bytes(pr, by);
-        for (int w = 0; w < WP_TEND_N; w++) CHECK(sim_tend(&s, 0, w) == by[w]);
+        for (int w = 0; w < WP_TEND_GK_N; w++) CHECK(sim_tend(&s, 0, w) == by[w]);
         for (int i = 1; i < 2 * s.n_per_side; i++) if (i != s.n_per_side) for (int w = 0; w < WP_TEND_N; w++) CHECK(s.tend[i][w] == 0);
     }
     /* 2. hashing: Balanced = a zero table (the pre-CP0.7 hash); any non-Balanced keeper changes it */

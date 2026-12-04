@@ -49,7 +49,7 @@ int main(void) {
     fx prev40 = 0;
     for (int o = 0; o < 3; o++) {
         int pr = ORDER[o];
-        uint8_t by[WP_TEND_N];
+        uint8_t by[WP_TEND_GK_N];
         sim_gk_preset_bytes(pr, by);
         fx k = gk_param_at(GKP_DEPTH_K, by[WP_TEND_DEPTH], L), dmax = gk_param_at(GKP_DEPTH_MAX, by[WP_TEND_DEPTH], L);
         static const int DB[3] = {15, 25, 40};
@@ -70,7 +70,7 @@ int main(void) {
     /* 3. a carrier 10 m out: at least min(0.3 x 10, 3.5) = 3 m (Line); 25 m out: Sweeper capped by his chip-safe cap */
     {
         fx got = settle(WP_GK_LINE, FX(10.0), FX(30.0), 1, 0);   /* (no defender goal-side: a 1v1 - his SET depth, D-062) */
-        uint8_t lb[WP_TEND_N];
+        uint8_t lb[WP_TEND_GK_N];
         sim_gk_preset_bytes(WP_GK_LINE, lb);
         fx setd = fx_min(gk_param_at(GKP_SET_D, lb[WP_TEND_RUSH], L), FX(5.0));
         printf("Line, carrier 10 m out (1v1): depth %.2f m (set depth %.2f)\n", tod(got), tod(setd));
@@ -78,7 +78,7 @@ int main(void) {
         got = settle(WP_GK_LINE, FX(10.0), FX(4.0), 1, 0);       /* defenders goal-side 4 m out: the D-035 narrowing floor */
         printf("Line, carrier 10 m out, defenders goal-side: depth %.2f m\n", tod(got));
         CHECKF(got > FX(2.0) && got < FX(3.3), "carrier 10 m covered: %.2f", tod(got));
-        uint8_t by[WP_TEND_N];
+        uint8_t by[WP_TEND_GK_N];
         sim_gk_preset_bytes(WP_GK_SWEEPER, by);
         fx cap = gk_param_at(GKP_CHIP_CAP, by[WP_TEND_DEPTH], L);
         got = settle(WP_GK_SWEEPER, FX(29.5), FX(40.0), 1, FX_ONE);   /* curve 6.2 m + the full lift 2.0 m: capped */

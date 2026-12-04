@@ -215,7 +215,19 @@ enum { WP_STATS_NEUTRAL = 0, WP_STATS_MIRRORED = 1, WP_STATS_OWN = 2 };   /* MIR
  * Bytes 0..100 with 50 = Balanced, stored as int8 offsets from 50 (a zeroed table = everyone Balanced, unhashed).
  * The keeper's six (reports/Goalkeeper sweeping and claiming.md): resting depth, sweep willingness, sweep range, cross
  * claiming, punch bias (catch only when no opponent is close), rush (1v1 set depth / willingness). */
-enum { WP_TEND_DEPTH = 0, WP_TEND_SWEEP, WP_TEND_RANGE, WP_TEND_CLAIM, WP_TEND_PUNCH, WP_TEND_RUSH, WP_TEND_N };
+enum { WP_TEND_DEPTH = 0, WP_TEND_SWEEP, WP_TEND_RANGE, WP_TEND_CLAIM, WP_TEND_PUNCH, WP_TEND_RUSH,
+       WP_TEND_GK_N,                         /* the keeper's six end here (presets cover only these) */
+       /* CP1.0 (D-065): outfield tendencies, trained in drills. Each moves weights / thresholds in brain.c and
+        * team_plan.c (style.c maps byte -> parameter); none touches pace, reach, power limits or reactions. */
+       WP_TEND_SHOOT = WP_TEND_GK_N,         /* finishing: shoot vs pass (x the shot utility) */
+       WP_TEND_PLACE,                        /* finishing: power (0: hard, central) .. placement (100: near the post, softer) */
+       WP_TEND_PRESS_HEIGHT,                 /* pressing: < 50 a line he won't press beyond; > 50 a second man presses high */
+       WP_TEND_PRESS_BITE,                   /* pressing: how tight he closes the carrier, tackles, counter-presses */
+       WP_TEND_PASS_RISK,                    /* passing: safe lanes (0) .. forward / through balls (100) */
+       WP_TEND_SUPPORT,                      /* support: comes short (0) .. offers wide, in space (100) */
+       WP_TEND_N };
+/* tendency groups (drills train one; "reset to instinct" per group) */
+enum { WP_TG_KEEPER = 0, WP_TG_FINISHING, WP_TG_PRESSING, WP_TG_PASSING, WP_TG_N };
 /* keeper style presets (WpMatchConfig.gk_style): Balanced = 0 so a zeroed config is Balanced */
 enum { WP_GK_BALANCED = 0, WP_GK_LINE, WP_GK_SWEEPER, WP_GK_COMMANDER };
 #define WP_GK_PRESET_N 4
@@ -324,6 +336,12 @@ typedef struct {
     uint8_t  switch_mode;             /* WP_SWITCH_* for every seat (D-050; game formats EVENTS, default LEGACY) */
     uint8_t  gk_style[2];             /* WP_GK_* preset per team's keeper (CP0.7; 0 = Balanced). WP_STATS_MIRRORED
                                          copies team 0's tendencies to team 1 (fairness runs), like its stats */
+    /* a saved squad per team (CP1.0, D-068): applied after generation, the MIRRORED copy and the keeper presets, so it
+     * wins over all three; squad_on[t] = 0 leaves team t as generated. Bytes 0..100 (50 = instinct). */
+    uint8_t  squad_on[2];
+    uint8_t  squad_stats_on[2];       /* ... also replace the generated stats (the squad's own, 1..99) */
+    uint8_t  squad_stats[2][WP_MAX_PER_SIDE][WP_STAT_N];
+    uint8_t  squad_tend[2][WP_MAX_PER_SIDE][WP_TEND_N];
 } WpMatchConfig;
 
 WpMatchConfig sim_default_config(void);   /* 5-a-side, 40 x 25 m (the regression-test format) */
@@ -341,7 +359,11 @@ uint64_t sim_hash(const SimState *s);
 /* tendencies (style.c, CP0.7): player i's byte (0..100, 50 = Balanced); which preset his keeper bytes match (-1 none) */
 int      sim_tend(const SimState *s, int i, int which);
 int      sim_gk_preset_of(const SimState *s, int i);
-void     sim_gk_preset_bytes(int preset, uint8_t out[WP_TEND_N]);
+int      sim_gk_preset_match(const uint8_t bytes[WP_TEND_GK_N]);   /* which preset these keeper bytes are (-1 none) */
+void     sim_gk_preset_bytes(int preset, uint8_t out[WP_TEND_GK_N]);
+void     sim_set_tend(SimState *s, int i, int which, int byte);   /* setup only (drills, tests): clamped 0..100 */
+int      sim_tend_group(int which);                                /* WP_TG_* */
+const char *sim_tend_name(int which);                              /* "Claiming", "Press height", ... */
 void     sim_clock_display(const SimState *s, int *minutes, int *seconds, int *added_min, int *extra);   /* field-wise FNV-1a; independent of struct padding */
 
 #endif

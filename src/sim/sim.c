@@ -4,7 +4,7 @@
 #include "sim/sim_internal.h"
 #include <string.h>
 
-#define WP_SIMSTATE_SIZE_EXPECTED 3360  /* x86-64 gcc/clang; see _Static_assert near sim_hash */
+#define WP_SIMSTATE_SIZE_EXPECTED 3488  /* x86-64 gcc/clang; see _Static_assert near sim_hash */
 
 /* 7-a-side (owner requests): keeper + 2-3-1 on 80 x 52 m - a real pitch's 105:68 (1.54) proportion - with
  * 5.6 x 2.1 m goals (7.32/68 of the width, like a real pitch) */
@@ -149,6 +149,13 @@ void sim_init(SimState *s, const WpMatchConfig *cfg) {
     s->rules = cfg->rules;
     for (int k = 0; k < WP_MAX_SEATS; k++) s->assist_level[k] = cfg->assist_level < WP_ASSIST_LEVELS ? cfg->assist_level : WP_ASSIST_NORMAL;
     stats_init(s, cfg->stats_mode);                  /* draws from s->rng only when stats are on (D-034) */
+    for (int t = 0; t < 2; t++)                      /* a saved squad's own stats (CP1.0): after generation (same RNG) */
+        if (cfg->squad_on[t] && cfg->squad_stats_on[t])
+            for (int k = 0; k < s->n_per_side; k++)
+                for (int w = 0; w < WP_STAT_N; w++) {
+                    int v = cfg->squad_stats[t][k][w];
+                    s->stats[t * s->n_per_side + k][w] = (uint8_t)(v < 1 ? 1 : v > 99 ? 99 : v);
+                }
     tend_init(s, cfg);                               /* keeper styles (CP0.7): no RNG */
     s->kickoff_team = 0;
     match_place_kickoff(s);
@@ -267,10 +274,13 @@ uint64_t sim_hash(const SimState *s) {
         fnv_i(&f, s->stats_mode);
         for (int i = 0; i < 2 * s->n_per_side; i++) for (int k = 0; k < WP_STAT_N; k++) fnv_i(&f, s->stats[i][k]);
     }
-    {   /* tendencies (CP0.7): an all-Balanced (zero) table carries nothing (the pre-CP0.7 hash) */
-        int any = 0;
-        for (int i = 0; i < 2 * s->n_per_side; i++) for (int k = 0; k < WP_TEND_N; k++) any |= s->tend[i][k];
-        if (any) for (int i = 0; i < 2 * s->n_per_side; i++) for (int k = 0; k < WP_TEND_N; k++) fnv_i(&f, s->tend[i][k]);
+    {   /* tendencies (CP0.7): an all-Balanced (zero) keeper table carries nothing (the pre-CP0.7 hash); the CP1.0
+         * outfield bytes are a second block, also hashed only when non-zero (so keeper-only configs keep their hash) */
+        int any = 0, out = 0;
+        for (int i = 0; i < 2 * s->n_per_side; i++) for (int k = 0; k < WP_TEND_GK_N; k++) any |= s->tend[i][k];
+        if (any) for (int i = 0; i < 2 * s->n_per_side; i++) for (int k = 0; k < WP_TEND_GK_N; k++) fnv_i(&f, s->tend[i][k]);
+        for (int i = 0; i < 2 * s->n_per_side; i++) for (int k = WP_TEND_GK_N; k < WP_TEND_N; k++) out |= s->tend[i][k];
+        if (out) for (int i = 0; i < 2 * s->n_per_side; i++) for (int k = WP_TEND_GK_N; k < WP_TEND_N; k++) fnv_i(&f, s->tend[i][k]);
     }
     for (int i = 0; i < 2 * s->n_per_side; i++) {
         const WpPlayer *p = &s->players[i];
