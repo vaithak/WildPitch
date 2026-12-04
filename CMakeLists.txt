@@ -79,6 +79,7 @@ if(WP_BUILD_TESTS)
     add_test(NAME replay COMMAND wildpitch --check-replay)      # instant replay re-steps to the same hashes
     add_test(NAME audio COMMAND wildpitch --check-audio)        # synthesised sounds + mixer, no device (D-055)
     add_test(NAME settings COMMAND wildpitch --check-settings)  # settings.cfg round trip, old files, menu rows
+    add_test(NAME squad COMMAND wildpitch --check-squad)        # squad.cfg round trip, odd files, 5v5, reset (CP1.0)
     add_test(NAME sfx COMMAND wildpitch --check-sfx)            # a ruled AI match -> the sounds asked for
   endif()
   add_executable(train_cli ${CMAKE_SOURCE_DIR}/tools/train_cli.c)   # a training session from the shell (CP1.0)

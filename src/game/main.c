@@ -16,6 +16,7 @@
  *   --check-replay         instant replay reproduces the live sim hash tick for tick (no window)
  *   --check-audio          every synthesised sound + the mixer (worst case, pan, mute) (no window, no device)
  *   --check-settings       settings.cfg defaults / round trip / old files / menu rows (no window)
+ *   --check-squad          squad.cfg round trip / odd files / 5v5 mapping / reset to instinct (no window)
  *   --check-sfx            a 7v7 AI match (rules, 3-min halves) -> the sounds sfx.c asks for vs the events (no device)
  *   --audio                harness modes are silent by default; this opens the audio device anyway
  *   --battery              30 fps cap for this run; --perf-seconds N: quit after N s, print CPU% (docs/PERF.md)
@@ -48,6 +49,8 @@
 #include "game/kits.h"
 #include "game/pacer.h"
 #include "game/title.h"
+#include "game/squad.h"
+#include "game/train_ui.h"
 
 static const float ZOOM_VIEW_M[3] = {50.0f, 36.0f, 27.0f};   /* metres visible across the screen (40 m pitch) */
 /* bigger pitches show a bit more (7v7 55 m: x1.19) so the wide view still reads the game */
@@ -81,6 +84,9 @@ typedef struct {
     bool          vsync;
     WpTitle       title;           /* title screen + quick-match setup (CP0.6) */
     bool          in_title;
+    WpSquad       squad;           /* your squad (squad.cfg, CP1.0): trained tendencies + stats */
+    WpTrainUi     trui;            /* the Training screens */
+    bool          in_training;
     bool          force_five;      /* --5v5 */
     bool          harness;
     WpMatchConfig cfg;             /* the match being played (Restart replays it with the menu's new levels) */
@@ -97,6 +103,7 @@ static WpMatchConfig match_config(const Game *g) {
     cfg.switch_mode = (uint8_t)g->set.switching;                     /* D-050 */
     cfg.gk_style[0] = (uint8_t)g->set.gk_style[0];                   /* keeper styles (CP0.7, D-059) */
     cfg.gk_style[1] = (uint8_t)g->set.gk_style[1];
+    if (g->set.squad_saved) wp_squad_apply(&g->squad, &cfg, 0);   /* your trained squad (CP1.0, D-068) */
     return cfg;
 }
 
@@ -418,6 +425,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--check-replay")) return wp_replay_check();
         else if (!strcmp(argv[i], "--check-audio")) return wp_check_audio();
         else if (!strcmp(argv[i], "--check-settings")) return wp_check_settings();
+        else if (!strcmp(argv[i], "--check-squad")) return wp_check_squad();
         else if (!strcmp(argv[i], "--check-sfx")) return wp_check_sfx();
         else if (!strcmp(argv[i], "--audio")) force_audio = true;
         else if (!strcmp(argv[i], "--battery")) force_battery = true;
@@ -444,6 +452,9 @@ int main(int argc, char **argv) {
     bool harness = shot_path || autoplay || demo || gallery;
     if (!harness) wp_keymap_load(&g.km);                  /* the player's saved controls */
     if (harness) wp_settings_defaults(&g.set); else wp_settings_load(&g.set);
+    if (harness && !getenv("WP_SQUAD")) wp_squad_defaults(&g.squad);   /* captures: the default squad (WP_SQUAD=1: the */
+    else wp_squad_load(&g.squad);                                       /* saved one - point XDG_DATA_HOME elsewhere) */
+    g.trui.no_save = harness;
     if (shot_path && getenv("WP_KITS")) {                 /* captures: WP_KITS=home,away (kits.h indices) */
         sscanf(getenv("WP_KITS"), "%d,%d", &g.set.kit[0], &g.set.kit[1]);
         if (g.set.kit[0] < 0 || g.set.kit[0] >= WP_KIT_COUNT || g.set.kit[1] < 0 || g.set.kit[1] >= WP_KIT_COUNT ||
@@ -532,7 +543,27 @@ int main(int argc, char **argv) {
     bool was_paused = false, title_dirty = true;
     if (g.in_title) {
         wp_title_open(&g.title);
-        if (title_shot && getenv("WP_TITLE_SETUP")) { g.title.screen = WP_TS_SETUP; g.title.sel = 9; }   /* "Kick off!" */
+        if (title_shot && getenv("WP_TITLE_SETUP")) { g.title.screen = WP_TS_SETUP; g.title.sel = 10; }   /* "Kick off!" */
+        if (title_shot && getenv("WP_TRAIN_SCREEN")) {    /* captures of the training screens (CP1.0) */
+            const char *ts = getenv("WP_TRAIN_SCREEN");
+            g.in_title = false; g.in_training = true;
+            wp_trui_open(&g.trui, &g.squad);
+            if (getenv("WP_TRAIN_DRILL")) {
+                int dk[3] = {0, -1, -1};
+                sscanf(getenv("WP_TRAIN_DRILL"), "%d,%d,%d", &dk[0], &dk[1], &dk[2]);
+                g.trui.drill = dk[0] % WP_DRILL_N;
+                if (dk[1] >= 0) g.trui.setup[g.trui.drill].knob[0] = (uint8_t)dk[1];
+                if (dk[2] >= 0) g.trui.setup[g.trui.drill].knob[1] = (uint8_t)dk[2];
+            }
+            if (!strcmp(ts, "squad")) { g.trui.screen = WP_TU_SQUAD; g.trui.sel = 0; }
+            if (!strcmp(ts, "players")) { g.trui.screen = WP_TU_PLAYERS; g.trui.sel = 0; }
+            if (!strcmp(ts, "running") || !strcmp(ts, "results")) {
+                wp_trui_start(&g.trui);
+                bool half = !strcmp(ts, "running");
+                while (wp_trui_running(&g.trui) && !(half && wp_train_progress(g.trui.train) >= 400))
+                    wp_trui_work(&g.trui, 20 * SDL_NS_PER_MS);
+            }
+        }
         wp_audio_crowd(&g.audio, 0.6f, 0);                /* a murmur behind the title */
     }
     if (menu_shot) { wp_menu_open(&g.menu); if (!getenv("WP_MENU_MAIN")) { g.menu.screen = WP_MENU_CONTROLS; g.menu.sel = WP_KEY_PASS; } else g.menu.sel = 1; }
@@ -591,6 +622,63 @@ int main(int argc, char **argv) {
             acc = 0;
             continue;
         }
+        if (g.in_training) {
+            /* the Training screens (CP1.0): idle like the title (drawn on input only); while a session runs, ~70 ms
+             * of headless training between redraws of the progress bar (no spinning: the CPU does the training) */
+            bool running_now = wp_trui_running(&g.trui);
+            if (running_now) { wp_trui_work(&g.trui, 70 * SDL_NS_PER_MS); title_dirty = true; }
+            if (title_dirty) {
+                int tw_, th_;
+                SDL_GetRenderOutputSize(g.ren, &tw_, &th_);
+                wp_trui_draw(&g.trui, g.ren, tw_, th_);
+                if (shot_path && !keys) {
+                    SDL_Surface *surf = SDL_RenderReadPixels(g.ren, NULL);
+                    if (surf) { SDL_SaveBMP(surf, shot_path); SDL_DestroySurface(surf); }
+                    break;
+                }
+                SDL_RenderPresent(g.ren);
+                title_dirty = false;
+            }
+            if (running_now) {                            /* a session runs: only Esc (stop) and Quit are read now; other
+                                                             * keys wait in the queue for the results screen */
+                SDL_Event q[32];
+                SDL_PumpEvents();
+                if (SDL_PeepEvents(q, 32, SDL_GETEVENT, SDL_EVENT_QUIT, SDL_EVENT_QUIT) > 0) running = false;
+                int nk = SDL_PeepEvents(q, 32, SDL_PEEKEVENT, SDL_EVENT_KEY_DOWN, SDL_EVENT_KEY_DOWN);
+                for (int k = 0; k < nk; k++)
+                    if (q[k].key.scancode == SDL_SCANCODE_ESCAPE) {
+                        SDL_PeepEvents(q, 32, SDL_GETEVENT, SDL_EVENT_KEY_DOWN, SDL_EVENT_KEY_DOWN);
+                        wp_trui_event(&g.trui, &q[k]);
+                        title_dirty = true;
+                        break;
+                    }
+                last = SDL_GetTicksNS();
+                acc = 0;
+                continue;
+            }
+            bool got = SDL_WaitEvent(&e);
+            while (got) {
+                if (e.type == SDL_EVENT_QUIT) running = false;
+                if (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN ||
+                    (e.type >= SDL_EVENT_WINDOW_FIRST && e.type <= SDL_EVENT_WINDOW_LAST)) title_dirty = true;
+                wp_gamepad_event(&g.pad, &e);
+                if (pad_as_key(&g, &e, false)) {
+                    WpTuResult tr = wp_trui_event(&g.trui, &e);
+                    if (tr == WP_TU_BACK) {
+                        g.in_training = false; g.in_title = true;
+                        wp_title_open(&g.title);
+                        g.title.sel = 1;                      /* back on "Training" */
+                        title_dirty = true;
+                        break;
+                    }
+                    if (wp_trui_running(&g.trui)) break;  /* a session started: later keys wait for its results */
+                }
+                got = SDL_PollEvent(&e);
+            }
+            last = SDL_GetTicksNS();
+            acc = 0;
+            continue;
+        }
         if (g.in_title) {
             /* title screen: like the menu, drawn on input only, sleeping in SDL_WaitEvent in between */
             if (title_dirty) {
@@ -618,6 +706,12 @@ int main(int argc, char **argv) {
                 WpTitleResult tr = wp_title_event(&g.title, &e);
                 if (tr == WP_TITLE_QUIT) running = false;
                 if (tr == WP_TITLE_CONTROLS) { wp_menu_open_controls(&g.menu); break; }   /* the queue is the menu's now */
+                if (tr == WP_TITLE_TRAINING) {
+                    g.in_title = false; g.in_training = true;
+                    wp_trui_open(&g.trui, &g.squad);
+                    title_dirty = true;
+                    break;
+                }
                 if (tr == WP_TITLE_CHANGED) {
                     wp_audio_apply(&g.audio, &g.set, true);
                     apply_vsync(&g);

@@ -7,10 +7,11 @@
 #include "game/dedication.h"   /* WP_DEDICATION_TEXT, wp_draw_heart (D-018: the words are never retyped) */
 #include "game/kits.h"
 
-enum { ACT_QUICK = -1, ACT_CONTROLS = -2, ACT_SETTINGS = -3, ACT_QUIT = -4, ACT_KICKOFF = -5, ACT_BACK = -6 };
-static const int MAIN_ROWS[] = {ACT_QUICK, ACT_CONTROLS, ACT_SETTINGS, ACT_QUIT};
+enum { ACT_QUICK = -1, ACT_CONTROLS = -2, ACT_SETTINGS = -3, ACT_QUIT = -4, ACT_KICKOFF = -5, ACT_BACK = -6, ACT_TRAINING = -7 };
+static const int MAIN_ROWS[] = {ACT_QUICK, ACT_TRAINING, ACT_CONTROLS, ACT_SETTINGS, ACT_QUIT};
+#define MAIN_SETTINGS_ROW 3
 static const int SETUP_ROWS[] = {WP_SET_FORMAT, WP_SET_DIFFICULTY, WP_SET_ASSIST, WP_SET_SWITCHING, WP_SET_HALF,
-                                 WP_SET_KIT0, WP_SET_KIT1, WP_SET_GK0, WP_SET_GK1, ACT_KICKOFF, ACT_BACK};
+                                 WP_SET_KIT0, WP_SET_KIT1, WP_SET_SQUAD, WP_SET_GK0, WP_SET_GK1, ACT_KICKOFF, ACT_BACK};
 static const int SETTINGS_ROWS[] = {WP_SET_VOL_MASTER, WP_SET_VOL_FX, WP_SET_VOL_CROWD, WP_SET_FPS, ACT_BACK};
 #define NROWS(a) ((int)(sizeof a / sizeof a[0]))
 
@@ -38,7 +39,7 @@ WpTitleResult wp_title_event(WpTitle *t, const SDL_Event *e) {
     if (sc == SDL_SCANCODE_DOWN) { t->sel = (t->sel + 1) % n; t->note[0] = 0; return WP_TITLE_NONE; }
     if (sc == SDL_SCANCODE_ESCAPE) {
         if (t->screen == WP_TS_SETUP) go(t, WP_TS_MAIN, 0);
-        else if (t->screen == WP_TS_SETTINGS) go(t, WP_TS_MAIN, 2);
+        else if (t->screen == WP_TS_SETTINGS) go(t, WP_TS_MAIN, MAIN_SETTINGS_ROW);
         return WP_TITLE_NONE;
     }
     int row = rows[t->sel];
@@ -53,9 +54,10 @@ WpTitleResult wp_title_event(WpTitle *t, const SDL_Event *e) {
     case ACT_QUICK:    go(t, WP_TS_SETUP, NROWS(SETUP_ROWS) - 2); return WP_TITLE_NONE;   /* on "Kick off!" */
     case ACT_SETTINGS: go(t, WP_TS_SETTINGS, 0); return WP_TITLE_NONE;
     case ACT_CONTROLS: return WP_TITLE_CONTROLS;
+    case ACT_TRAINING: return WP_TITLE_TRAINING;
     case ACT_QUIT:     return WP_TITLE_QUIT;
     case ACT_KICKOFF:  return WP_TITLE_KICKOFF;
-    case ACT_BACK:     go(t, WP_TS_MAIN, t->screen == WP_TS_SETUP ? 0 : 2); return WP_TITLE_NONE;
+    case ACT_BACK:     go(t, WP_TS_MAIN, t->screen == WP_TS_SETUP ? 0 : MAIN_SETTINGS_ROW); return WP_TITLE_NONE;
     default:           return WP_TITLE_NONE;
     }
 }
@@ -67,7 +69,7 @@ static void rect(SDL_Renderer *r, float x, float y, float w, float h, SDL_FColor
 }
 
 /* a quiet pitch behind the menu: mown stripes, the halfway line and centre circle (static: drawn only on input) */
-static void backdrop(SDL_Renderer *r, float W, float H) {
+void wp_title_backdrop(SDL_Renderer *r, float W, float H) {
     SDL_SetRenderDrawColor(r, 12, 30, 17, 255);
     SDL_RenderClear(r);
     for (int i = 0; i < 12; i++)
@@ -85,7 +87,7 @@ static void backdrop(SDL_Renderer *r, float W, float H) {
 void wp_title_draw(const WpTitle *t, SDL_Renderer *r, int w, int h) {
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
     float W = (float)w, H = (float)h;
-    backdrop(r, W, H);
+    wp_title_backdrop(r, W, H);
     float big = floorf(fminf(7.0f, W * 0.6f / (8.0f * 9.0f)));
     if (big < 2) big = 2;
     const char *name = "WILDPITCH";
@@ -100,7 +102,7 @@ void wp_title_draw(const WpTitle *t, SDL_Renderer *r, int w, int h) {
     int n;
     const int *rows = rows_of(t->screen, &n);
     /* the panel sits between the title and the footer whatever the row count */
-    float gap = n > 9 ? 1.2f : n > 6 ? 1.35f : 1.55f, pw = 400.0f * sc, px = (W - pw) * 0.5f, ph = (float)n * lh * gap + lh * 1.2f;
+    float gap = n > 11 ? 1.1f : n > 9 ? 1.2f : n > 6 ? 1.35f : 1.55f, pw = 400.0f * sc, px = (W - pw) * 0.5f, ph = (float)n * lh * gap + lh * 1.2f;
     float top = ty + 8.0f * big + lh * 2.4f, bottom = H - 28.0f * sc - lh * 2.6f;
     float py = fmaxf(top, fminf(H * 0.36f, bottom - ph));
     rect(r, px, py, pw, ph, (SDL_FColor){0.02f, 0.05f, 0.03f, 0.72f});
@@ -109,8 +111,10 @@ void wp_title_draw(const WpTitle *t, SDL_Renderer *r, int w, int h) {
         bool on = t->sel == i;
         char txt[80], buf[96];
         int row = rows[i];
-        if (row >= 0 && t->set) wp_settings_row_text(t->set, (WpSetRow)row, txt, (int)sizeof txt);
-        else snprintf(txt, sizeof txt, "%s", row == ACT_QUICK ? "Quick match" : row == ACT_CONTROLS ? "Controls"
+        if (row == WP_SET_GK0 && t->set && t->set->squad_saved)   /* the saved squad's keeper plays as trained (D-068) */
+            snprintf(txt, sizeof txt, "Your keeper: (from your squad)");
+        else if (row >= 0 && t->set) wp_settings_row_text(t->set, (WpSetRow)row, txt, (int)sizeof txt);
+        else snprintf(txt, sizeof txt, "%s", row == ACT_QUICK ? "Quick match" : row == ACT_TRAINING ? "Training" : row == ACT_CONTROLS ? "Controls"
                                        : row == ACT_SETTINGS ? "Settings" : row == ACT_QUIT ? "Quit"
                                        : row == ACT_KICKOFF ? "Kick off!" : "Back");
         snprintf(buf, sizeof buf, "%s %s", on ? ">" : " ", txt);

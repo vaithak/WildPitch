@@ -19,6 +19,7 @@ typedef struct {
     int format;         /* WP_FORMAT_7V7 / WP_FORMAT_5V5 */
     int kit[2];         /* kits.h index for RED (team 0, us) and BLUE (team 1) */
     int gk_style[2];    /* WP_GK_* keeper style preset per team (CP0.7, D-059): Balanced by default */
+    bool squad_saved;   /* your team plays as the saved squad (squad.cfg, CP1.0) - default - or the default squad */
 } WpSettings;
 
 enum { WP_FORMAT_7V7 = 0, WP_FORMAT_5V5 = 1 };
@@ -26,7 +27,7 @@ enum { WP_FORMAT_7V7 = 0, WP_FORMAT_5V5 = 1 };
 /* menu rows over WpSettings */
 typedef enum {
     WP_SET_FORMAT, WP_SET_DIFFICULTY, WP_SET_ASSIST, WP_SET_SWITCHING, WP_SET_HALF, WP_SET_KIT0, WP_SET_KIT1,
-    WP_SET_GK0, WP_SET_GK1,
+    WP_SET_GK0, WP_SET_GK1, WP_SET_SQUAD,
     WP_SET_VOL_MASTER, WP_SET_VOL_FX, WP_SET_VOL_CROWD, WP_SET_FPS, WP_SET_COUNT
 } WpSetRow;
 
