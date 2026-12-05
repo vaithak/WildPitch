@@ -24,8 +24,10 @@ static const int *rows_of(WpTitleScreen s, int *n) {
 
 void wp_title_open(WpTitle *t) {
     WpSettings *s = t->set;
+    const WpSquad *q = t->squad;
     memset(t, 0, sizeof *t);
     t->set = s;
+    t->squad = q;
 }
 
 static void go(WpTitle *t, WpTitleScreen s, int sel) { t->screen = s; t->sel = sel; t->note[0] = 0; }
@@ -111,7 +113,7 @@ void wp_title_draw(const WpTitle *t, SDL_Renderer *r, int w, int h) {
         bool on = t->sel == i;
         char txt[80], buf[96];
         int row = rows[i];
-        if (row == WP_SET_GK0 && t->set && t->set->squad_saved)   /* the saved squad's keeper plays as trained (D-068) */
+        if (row == WP_SET_GK0 && t->set && t->set->squad_saved && t->squad && wp_squad_keeper_set(t->squad))   /* D-068 */
             snprintf(txt, sizeof txt, "Your keeper: (from your squad)");
         else if (row >= 0 && t->set) wp_settings_row_text(t->set, (WpSetRow)row, txt, (int)sizeof txt);
         else snprintf(txt, sizeof txt, "%s", row == ACT_QUICK ? "Quick match" : row == ACT_TRAINING ? "Training" : row == ACT_CONTROLS ? "Controls"

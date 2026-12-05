@@ -12,8 +12,8 @@ Owner answers in PLAYTEST_FEEDBACK (2026-12-02/04); design and numbers in DECISI
   the better; the result is explained in plain words + a before / after check on fresh scenes. 1-5 s a session.
 - **Squad** (D-068): squad.cfg; quick-match row "Your squad: Saved / Default"; reset to instinct per player / group.
 - **UI** (D-069): title -> Training; results "WHAT CHANGED"; Your squad; the match card shows "TRAINED: ...".
-- **Gate proxy** (D-070, test_press_gate): the pressing-trained squad starts x1.25 presses in the opponent's half vs its
-  untrained twin; untrained vs untrained x0.95.
+- **Gate proxy** (D-070, test_press_gate): the pressing-trained squad starts x1.21 presses in the opponent's half vs its
+  untrained twin; untrained vs untrained x0.93. At scale 5 of 6 drill seeds clear x1.15 (x1.22-1.37).
 - Known / owner's call: penalty-spot crosses never change Claiming (the keeper never goes for those, D-060's gate);
   pressing vs a Direct build-up gives a spread of answers between sessions; Support width and Placement drift (flat or
   "power always wins"); a team trained to drop deep (Press height < 50) concedes more in matches; Pass risk 100 is a
@@ -28,13 +28,14 @@ Owner answers in PLAYTEST_FEEDBACK (2026-12-02/04); design and numbers in DECISI
    attack you - the swept-up keeper meets balls in behind well off his line; the chip-trained one stays home. Take
    control of the keeper (Q near him) to see "TRAINED" / Custom on his card.
 3. **A pressing team.** Training -> Drill: Pressing trigger; They build from: Midfield; Their passing: Normal; Players:
-   Whole team; 300 reps (~5 s). Expect Press height ~75-85, Press bite ~90. Save. In a quick match, when the opponent
+   Whole team; 300 reps (~5 s). Expect Press height ~70-85 and Press bite ~90 (most sessions; 1 in 6 seeds learned
+   a low bite and presses only slightly more - D-070). Save. In a quick match, when the opponent
    has the ball in its half look for: two of your men going at their defender (not one), your block standing higher,
    markers tight; you should win the ball higher more often and concede less. Untold testers should notice.
 4. **Finishing / rondo.** Finishing, Central + Free in the middle -> Shooting drops (~10: he squares it); Wide angle +
    None -> Shooting ~100. Rondo, We value: Keep the ball -> Pass risk ~0 (safe passes); Break lines -> ~95.
-5. Tell me: do the why lines make sense? Is ~5 s for a team session OK? Should the keeper's preset row in the
-   quick-match setup still work with a saved squad (now the squad's keeper wins)? Do trained teams feel different?
+5. Tell me: do the why lines make sense? Is ~5 s for a team session OK? A trained keeper now overrides the "Your keeper"
+   row (an untrained one still follows it) - right? Do trained teams feel different?
 
 ## D-064 AI corner delivery (owner: "fix the AI corner delivery next") - done, awaiting playtest
 New `src/sim/corner_ai.c`; goldens changed on purpose (5v5 `747c507d493ceff9`, 7v7 `3e7644f166fdc0d6`). Full table and

@@ -17,4 +17,11 @@ for cc in gcc clang; do
     fi
   done
 done
+# CP1.0: training sessions must give the same bytes on every compiler / optimisation level
+ref=""
+for d in build-det/gcc-O0 build-det/gcc-O2 build-det/clang-O0 build-det/clang-O2; do
+  h=$("$d/test_train" 2>&1 | grep -E 'through|chips|six|finishing|rondo' | md5sum | cut -c1-16)
+  if [ -z "$ref" ]; then ref=$h; elif [ "$h" != "$ref" ]; then echo "FAIL training differs in $d"; status=1; fi
+done
+[ $status -eq 0 ] && echo "training bytes identical on all four builds ($ref)"
 exit $status

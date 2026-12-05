@@ -1201,9 +1201,10 @@ seed => same bytes (test_train, also across interleaved sessions).
   the MIRRORED copy and the keeper presets (the squad wins). Quick match: setup row **Your squad: Saved / Default**
   (settings.cfg `squad = saved|default`, default Saved). 7v7: stats + tendencies by slot; 5v5: tendencies of GK, DEF L,
   DEF R, MID C, STRIKER, stats from the match (5 of 7 generated deviations aren't zero-sum).
-- **Keeper conflict (my default, owner may revisit):** with Saved, the keeper comes from the squad and the row reads
-  "Your keeper: (from your squad)"; the keeper's preset is set on his squad page (Keeper style: Line / Balanced /
-  Sweeper / Commander) and drills train on from there.
+- **Keeper conflict (my default, owner may revisit):** with Saved, a squad keeper whose bytes are all 50 (never trained,
+  or Balanced chosen) plays the "Your keeper" row's style as before (the CP0.7 guide still works); once trained or given a
+  preset on his squad page (Keeper style: Line / Balanced / Sweeper / Commander) the squad wins and the row reads "Your
+  keeper: (from your squad)".
 - Reset to instinct per player per group (Keeper / Finishing / Pressing / Passing), per player, or the whole squad.
 - Captures never read or write squad.cfg (`WP_SQUAD=1` loads it, with XDG_DATA_HOME pointed at a scratch dir).
 
@@ -1220,9 +1221,11 @@ players | running | results | squad, WP_TRAIN_DRILL=d,k0,k1. ctest `squad` (--ch
 ## D-070 — Phase 1 gate proxy: a pressing-trained squad presses differently (2026-12-04, CP1.0)
 `tests/test_press_gate.c` runs the real pipeline: pressing drill (Midfield / Normal, 300 reps, every outfielder) -> Press
 height 82, bite 92 (seed 2; seeds 1-6 gave height 44-86, bite 31-99, 4 of 6 height > 70) -> 24 + 24 AI-vs-AI 7v7 x 3 min
-with the trained squad on each side vs an untrained twin (MIRRORED stats). Trained: presses started in the opponent's half
-x1.25, all presses x1.20, men pressing high x1.13 (gates 1.15 / 1.10); untrained vs untrained x0.95 / x0.91 (24-match
-noise floor +-13% high). At scale (press_audit, 240 x 3 min, bytes 86/94): presses high 22.6 vs 18.0 /min, men pressing
+with the trained squad on each side vs an untrained twin (MIRRORED stats; 36 + 36 matches). Trained: presses started in
+the opponent's half x1.21, all presses x1.21, men pressing high x1.10 (gates 1.12 / 1.10 / 1.04); untrained vs untrained
+x0.93 / x0.92 (bands 0.85-1.15 / 0.88-1.12; 24-match noise floor +-13% high). At scale (press_audit, 240 x 3 min, bytes 86/94): presses high 22.6 vs 18.0 /min, men pressing
 high 0.17 vs 0.14, regains in their half unchanged (2.32 vs 2.44), goals for / against 0.171 / 0.104 per min (the press
-concedes less). What to look for by eye: more of the team up near their box when they have it, two men going at their
+concedes less). **All six drill seeds at scale** (press_audit, 240 x 3 min each, presses started high trained / twin): 81/31 x1.07,
+82/92 x1.30, 51/99 x1.23, 73/94 x1.37, 44/96 x1.22, 86/90 x1.27 - five of six clear x1.15; the one that doesn't learned
+a low bite (31). What to look for by eye: more of the team up near their box when they have it, two men going at their
 centre-backs, markers tight.

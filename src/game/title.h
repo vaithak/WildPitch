@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <SDL3/SDL.h>
 #include "game/settings.h"
+#include "game/squad.h"
 
 typedef enum { WP_TS_MAIN, WP_TS_SETUP, WP_TS_SETTINGS } WpTitleScreen;
 typedef enum { WP_TITLE_NONE, WP_TITLE_KICKOFF, WP_TITLE_CONTROLS, WP_TITLE_QUIT, WP_TITLE_CHANGED, WP_TITLE_TRAINING } WpTitleResult;
@@ -16,6 +17,7 @@ typedef struct {
     int           sel;
     char          note[96];
     WpSettings   *set;
+    const WpSquad *squad;          /* your squad: a trained / preset keeper overrides "Your keeper" (D-068) */
 } WpTitle;
 
 void          wp_title_open(WpTitle *t);              /* main screen, "Quick match" highlighted; keeps t->set */

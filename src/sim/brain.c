@@ -207,7 +207,7 @@ static void gen_off_ball(Ctx *x) {
         int counterpress = pl->trans_ticks < T_PLAN_COUNTERPRESS && pl->last_poss == 0;
         if (x->ps.on) {                                   /* CP1.0: his own counter-press window; a high press in pairs */
             fx win = tend_param(s, x->i, TDP_CPRESS_T);
-            counterpress = (int32_t)pl->trans_ticks * FX_ONE < win * WP_TICK_HZ && pl->last_poss == 0;
+            counterpress = (int64_t)pl->trans_ticks * FX_ONE < (int64_t)win * WP_TICK_HZ && pl->last_poss == 0;
             if (role == WP_PR_COVER && b->owner >= 0 && s->pitch.length / 2 - b->pos.x * x->sg < tend_param(s, x->i, TDP_PRESS_JOIN))
                 counterpress = 1;
         }

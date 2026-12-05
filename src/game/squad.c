@@ -15,6 +15,11 @@ static const char *const GROUP_NAME[WP_TG_N] = {"Keeper", "Finishing", "Pressing
 static const int FIVE_SLOT[5] = {0, 1, 2, 4, 6};       /* the 5v5 slots' 7v7 counterparts */
 
 const char *wp_tend_id(int w) { return w >= 0 && w < WP_TEND_N ? TEND_ID[w] : "?"; }
+bool wp_squad_keeper_set(const WpSquad *q) {
+    for (int w = 0; w < WP_TEND_GK_N; w++) if (q->tend[0][w] != 50) return true;
+    return false;
+}
+
 const char *wp_squad_slot_name(int k) { return k >= 0 && k < WP_SQUAD_N ? SLOT_NAME[k] : "?"; }
 const char *wp_tend_group_name(int g) { return g >= 0 && g < WP_TG_N ? GROUP_NAME[g] : "?"; }
 

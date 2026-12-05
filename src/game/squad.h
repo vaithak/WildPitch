@@ -25,6 +25,7 @@ bool wp_squad_save(const WpSquad *q);
 void wp_squad_apply(const WpSquad *q, WpMatchConfig *cfg, int team);
 void wp_squad_reset(WpSquad *q, int slot, int group);  /* back to instinct (50): group WP_TG_*, or -1 = every group */
 bool wp_squad_trained(const WpSquad *q, int slot);     /* any tendency off 50 */
+bool wp_squad_keeper_set(const WpSquad *q);            /* his keeper bytes aren't all 50 (trained or a preset chosen) */
 const char *wp_squad_slot_name(int slot);              /* "GK", "DEF L", ... "STRIKER" */
 const char *wp_tend_id(int which);                     /* file key: "claiming", "press_height", ... */
 const char *wp_tend_group_name(int group);             /* "Keeper", "Finishing", "Pressing", "Passing" */

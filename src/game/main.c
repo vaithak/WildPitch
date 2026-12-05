@@ -103,7 +103,14 @@ static WpMatchConfig match_config(const Game *g) {
     cfg.switch_mode = (uint8_t)g->set.switching;                     /* D-050 */
     cfg.gk_style[0] = (uint8_t)g->set.gk_style[0];                   /* keeper styles (CP0.7, D-059) */
     cfg.gk_style[1] = (uint8_t)g->set.gk_style[1];
-    if (g->set.squad_saved) wp_squad_apply(&g->squad, &cfg, 0);   /* your trained squad (CP1.0, D-068) */
+    if (g->set.squad_saved) {                                        /* your trained squad (CP1.0, D-068) ... */
+        wp_squad_apply(&g->squad, &cfg, 0);
+        if (!wp_squad_keeper_set(&g->squad)) {                       /* ... an untouched keeper plays the row's style */
+            uint8_t b[WP_TEND_GK_N];
+            sim_gk_preset_bytes(g->set.gk_style[0], b);
+            memcpy(cfg.squad_tend[0][0], b, WP_TEND_GK_N);
+        }
+    }
     return cfg;
 }
 
@@ -466,6 +473,7 @@ int main(int argc, char **argv) {
     }
     g.menu.set = &g.set;
     g.title.set = &g.set;
+    g.title.squad = &g.squad;
     g.harness = harness;
     g.force_five = five;
     g.force_battery = force_battery;
